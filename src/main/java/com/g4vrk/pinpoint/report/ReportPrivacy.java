@@ -55,7 +55,10 @@ final class ReportPrivacy {
 
     }
 
-    private static @NotNull Map<String, String> masked(final @NotNull Map<String, String> source, final @NotNull UnaryOperator<String> mask) {
+    private static @NotNull Map<String, String> masked(
+            final @NotNull Map<String, String> source,
+            final @NotNull UnaryOperator<String> mask
+    ) {
 
         final Map<String, String> result = new LinkedHashMap<>();
         source.forEach((key, value) -> {

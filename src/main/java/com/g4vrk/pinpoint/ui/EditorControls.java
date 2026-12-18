@@ -116,7 +116,13 @@ final class EditorControls {
 
     }
 
-    private void header(final @NotNull Canvas c, final int x, final int y, final int h, final @NotNull String title) {
+    private void header(
+            final @NotNull Canvas c,
+            final int x,
+            final int y,
+            final int h,
+            final @NotNull String title
+    ) {
 
         c.card(x, y, WIDTH, h);
         hits.add(new Hit(x, y, WIDTH, h, () -> {}));
@@ -127,7 +133,15 @@ final class EditorControls {
 
     }
 
-    private void button(final @NotNull Canvas c, final int x, final int y, final int w, final @NotNull String label, final boolean active, final @NotNull Runnable action) {
+    private void button(
+            final @NotNull Canvas c,
+            final int x,
+            final int y,
+            final int w,
+            final @NotNull String label,
+            final boolean active,
+            final @NotNull Runnable action
+    ) {
 
         final boolean hover = c.over(x, y, w, 19);
         final int fill = active ? (hover ? GOLD : HOT) : hover ? 0xff503127 : 0xff2d2522;

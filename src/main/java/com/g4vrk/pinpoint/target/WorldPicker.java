@@ -38,7 +38,12 @@ final class WorldPicker {
 
     }
 
-    static @Nullable Target pick(final @NotNull Minecraft client, final int x, final int y, final boolean snapshot) {
+    static @Nullable Target pick(
+            final @NotNull Minecraft client,
+            final int x,
+            final int y,
+            final boolean snapshot
+    ) {
 
         final WorldView.Ray ray = WorldView.ray(client, x, y);
         final ClientLevel level = client.level;
@@ -139,12 +144,11 @@ final class WorldPicker {
     private static void describeEntity(final @NotNull Entity entity, final @NotNull Map<String, String> details) {
 
         EntityIdentity.describe(entity, details);
+        details.put("name", entity.getName().getString());
         if (entity instanceof Player) {
-            details.put("name", entity.getName().getString());
             return;
         }
         details.put("uuid", entity.getUUID().toString());
-        details.put("name", entity.getName().getString());
         details.put("visible", Boolean.toString(!entity.isInvisible()));
         details.put("coordinates", entity.position().toString());
 

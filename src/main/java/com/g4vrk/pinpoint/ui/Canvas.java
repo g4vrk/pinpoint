@@ -108,7 +108,14 @@ record Canvas(@NotNull GuiGraphicsExtractor gui, @NotNull Font font, int mx, int
 
     }
 
-    void badge(final int number, final int x, final int y, final int color, final boolean active, final long created) {
+    void badge(
+            final int number,
+            final int x,
+            final int y,
+            final int color,
+            final boolean active,
+            final long created
+    ) {
 
         final double age = (System.nanoTime() - created) / 1.0e9;
         final int r = (int) Math.round(9 * (1 - Math.pow(1 - Math.min(1, age * 6), 3)));

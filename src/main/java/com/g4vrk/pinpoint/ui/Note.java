@@ -15,7 +15,20 @@ import java.util.Map;
  * Original viewport and endpoints allow UI geometry to follow GUI scaling.
  * A world anchor is projected every frame instead.
  */
-record Note(@NotNull Target target, @NotNull String tool, int x, int y, int endX, int endY, int width, int height, @NotNull String type, int color, @NotNull String text, long created) {
+record Note(
+        @NotNull Target target,
+        @NotNull String tool,
+        int x,
+        int y,
+        int endX,
+        int endY,
+        int width,
+        int height,
+        @NotNull String type,
+        int color,
+        @NotNull String text,
+        long created
+) {
 
     static final String[] TYPES = {"bug", "change", "question", "idea"};
     static final int[] COLORS = {Canvas.HOT, 0xffffad36, 0xff7bcaff, 0xff85e4b5, 0xffd59cff};

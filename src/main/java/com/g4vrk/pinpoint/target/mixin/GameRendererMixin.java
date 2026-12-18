@@ -24,7 +24,11 @@ abstract class GameRendererMixin implements WorldView.Effects {
     protected abstract void bobView(final @NotNull CameraRenderState camera, final @NotNull PoseStack pose);
 
     @Override
-    public void pinpointEffects(final @NotNull CameraRenderState camera, final @NotNull PoseStack pose, final boolean bob) {
+    public void pinpointEffects(
+            final @NotNull CameraRenderState camera,
+            final @NotNull PoseStack pose,
+            final boolean bob
+    ) {
 
         bobHurt(camera, pose);
         if (bob) {

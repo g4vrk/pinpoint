@@ -52,7 +52,11 @@ public final class Workshop extends Screen {
     MultiLineEditBox input;
     EditBox url;
 
-    public Workshop(final @Nullable Screen original, final @NotNull ExportSettings config, final @NotNull Runnable close) {
+    public Workshop(
+            final @Nullable Screen original,
+            final @NotNull ExportSettings config,
+            final @NotNull Runnable close
+    ) {
 
         super(Component.literal("Pinpoint"));
         this.original = original;
@@ -96,12 +100,22 @@ public final class Workshop extends Screen {
     }
 
     @Override
-    public void extractBackground(final @NotNull GuiGraphicsExtractor gui, final int x, final int y, final float delta) {
+    public void extractBackground(
+            final @NotNull GuiGraphicsExtractor gui,
+            final int x,
+            final int y,
+            final float delta
+    ) {
 
     }
 
     @Override
-    public void extractRenderState(final @NotNull GuiGraphicsExtractor gui, final int x, final int y, final float delta) {
+    public void extractRenderState(
+            final @NotNull GuiGraphicsExtractor gui,
+            final int x,
+            final int y,
+            final float delta
+    ) {
 
         gui.nextStratum();
         final Canvas canvas = new Canvas(gui, font, x, y);

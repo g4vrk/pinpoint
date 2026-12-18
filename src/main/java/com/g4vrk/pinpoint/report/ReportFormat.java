@@ -78,7 +78,11 @@ final class ReportFormat {
 
     }
 
-    private static void section(final @NotNull StringBuilder text, final @NotNull String title, final @NotNull List<String> lines) {
+    private static void section(
+            final @NotNull StringBuilder text,
+            final @NotNull String title,
+            final @NotNull List<String> lines
+    ) {
 
         if (!lines.isEmpty()) {
             text.append("\n## ").append(title).append("\n\n");

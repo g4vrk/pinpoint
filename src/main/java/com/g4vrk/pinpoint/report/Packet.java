@@ -101,7 +101,11 @@ public record Packet(@NotNull Path folder, @NotNull String markdown, @NotNull St
 
     }
 
-    private static boolean upload(final @NotNull Path folder, final @NotNull String endpoint, final boolean includeClean) throws IOException, InterruptedException {
+    private static boolean upload(
+            final @NotNull Path folder,
+            final @NotNull String endpoint,
+            final boolean includeClean
+    ) throws IOException, InterruptedException {
 
         final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (final ZipOutputStream zip = new ZipOutputStream(bytes)) {
