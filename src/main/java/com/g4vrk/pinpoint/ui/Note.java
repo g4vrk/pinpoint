@@ -35,6 +35,12 @@ record Note(@NotNull Target target, @NotNull String tool, int x, int y, int endX
         if (!owner.equals(screen == null ? "" : screen.getClass().getName())) {
             return null;
         }
+        if (target.width() > 1 && target.height() > 1) {
+            final int left = target.x() * w / width;
+            final int top = target.y() * h / height;
+            final int px = left >= 18 ? left - 11 : Math.min(w - 11, (target.x() + target.width()) * w / width + 11);
+            return new Point(px, Math.clamp(top + target.height() * h / height / 2, 11, h - 11), -1);
+        }
         return new Point(x * w / width, y * h / height, -1);
 
     }

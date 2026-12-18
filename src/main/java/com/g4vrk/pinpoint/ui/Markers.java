@@ -3,7 +3,10 @@ package com.g4vrk.pinpoint.ui;
 import com.g4vrk.pinpoint.target.Point;
 import com.g4vrk.pinpoint.target.Target;
 import com.g4vrk.pinpoint.target.Targets;
+import com.g4vrk.pinpoint.target.WorldView;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,6 +58,10 @@ final class Markers {
             return;
         }
         final int color = view.page.equals("edit") && active ? view.tint : note.color();
+        final Target target = note.target();
+        if (target.width() > 1 && target.height() > 1) {
+            c.gui().outline(target.x() * view.width / note.width() - 1, target.y() * view.height / note.height() - 1, target.width() * view.width / note.width() + 2, target.height() * view.height / note.height() + 2, color);
+        }
         if (note.tool().equals("box") || note.tool().equals("arrow")) {
             shape(c, note.tool(), p.x(), p.y(), note.endX() * view.width / note.width(), note.endY() * view.height / note.height(), color);
         }
@@ -70,7 +77,7 @@ final class Markers {
     private static void shape(final @NotNull Canvas c, final @NotNull String tool, final int x, final int y, final int ex, final int ey, final int color) {
 
         if (tool.equals("arrow")) {
-            c.stroke(x, y, ex, ey, color);
+            c.line(x, y, ex, ey, color, true);
         } else {
             c.frame(x, y, ex, ey, color);
         }
@@ -79,8 +86,10 @@ final class Markers {
 
     private void hover(final @NotNull Canvas c) {
 
-        final Target target = pick(view.original, c.mx(), c.my());
-        if (target.width() > 1 && target.height() > 1) {
+        final Target target = pick(view.original, c.mx(), c.my(), false);
+        if (target.volume() != null) {
+            outline(c, target.volume());
+        } else if (target.width() > 1 && target.height() > 1) {
             c.frame(target.x() - 1, target.y() - 1, target.x() + target.width(), target.y() + target.height(), Canvas.GOLD);
         } else {
             c.gui().outline(c.mx() - 4, c.my() - 4, 9, 9, Canvas.GOLD);
@@ -94,10 +103,30 @@ final class Markers {
 
     }
 
-    private static @NotNull Target pick(final @Nullable Screen owner, final int x, final int y) {
+    private static void outline(final @NotNull Canvas c, final @NotNull AABB box) {
+
+        final Point[] corners = new Point[8];
+        for (int i = 0; i < 8; i++) {
+            final Vec3 corner = new Vec3((i & 1) == 0 ? box.minX : box.maxX, (i & 2) == 0 ? box.minY : box.maxY, (i & 4) == 0 ? box.minZ : box.maxZ);
+            final Point a = WorldView.project(corner);
+            corners[i] = a;
+            if (a == null) {
+                continue;
+            }
+            for (int bit = 1; bit <= 4; bit *= 2) {
+                final Point b = corners[i ^ bit];
+                if (b != null) {
+                    c.line(a.x(), a.y(), b.x(), b.y(), 0xcaff7b1a, false);
+                }
+            }
+        }
+
+    }
+
+    private static @NotNull Target pick(final @Nullable Screen owner, final int x, final int y, final boolean snapshot) {
 
         try {
-            return Targets.pick(owner, x, y);
+            return Targets.pick(owner, x, y, snapshot);
         } catch (final RuntimeException | LinkageError ignored) {
             return point(owner, x, y);
         }
@@ -135,7 +164,7 @@ final class Markers {
         dragging = false;
         final boolean drag = Math.hypot(x - startX, y - startY) > 4;
         final String tool = drag && !view.tool.equals("arrow") ? "box" : view.tool;
-        final Target target = drag || tool.equals("comment") ? point(view.original, startX, startY) : pick(view.original, startX, startY);
+        final Target target = drag || tool.equals("comment") ? point(view.original, startX, startY) : pick(view.original, startX, startY, true);
         final Note note = new Note(target, tool, startX, startY, x, y, view.width, view.height, Note.TYPES[0], Canvas.HOT, "", System.nanoTime());
         view.edit(note, view.notes.size());
 
