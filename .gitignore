@@ -1,0 +1,14 @@
+/.gradle/
+/build/
+/run/
+/out/
+/.idea/
+/.vscode/
+/bin/
+*.iml
+*.log
+*.hprof
+hs_err_pid*
+.env
+.DS_Store
+Thumbs.db

@@ -1,0 +1,20 @@
+{
+    "schemaVersion": 1,
+    "id": "pinpoint",
+    "version": "${version}",
+    "name": "Pinpoint",
+    "description": "Annotate the world and interface, then export a local feedback packet.",
+    "authors": ["g4vrk"],
+    "license": "MIT",
+    "icon": "assets/pinpoint/icon.png",
+    "environment": "client",
+    "entrypoints": {
+        "client": ["com.g4vrk.pinpoint.Pinpoint"]
+    },
+    "depends": {
+        "fabricloader": ">=0.20.1",
+        "minecraft": "26.3",
+        "java": ">=25",
+        "fabric-api": ">=0.170.0"
+    }
+}
