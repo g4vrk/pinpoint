@@ -20,7 +20,6 @@ import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +40,7 @@ public final class Workshop extends Screen {
     private long opened;
     private String notice = "";
     private long until;
+    boolean dockBelow;
     String page = "";
     String tool = "pin";
     String kind = "bug";
@@ -191,7 +191,9 @@ public final class Workshop extends Screen {
     @Override
     public boolean keyPressed(final @NotNull KeyEvent event) {
 
-        if (event.key() == InputConstants.KEY_ESCAPE) {
+        if (event.key() == InputConstants.KEY_TAB && page.isEmpty() && capture == null) {
+            dockBelow = !dockBelow;
+        } else if (event.key() == InputConstants.KEY_ESCAPE) {
             if (page.isEmpty()) {
                 onClose();
             } else {
@@ -209,6 +211,10 @@ public final class Workshop extends Screen {
                 url.keyPressed(event);
             } else if (enter && event.hasControlDown()) {
                 send();
+            } else if (page.equals("result") && event.key() == InputConstants.KEY_C && event.hasControlDown() && event.hasShiftDown()) {
+                agent();
+            } else if (page.isEmpty() && event.key() >= InputConstants.KEY_1 && event.key() <= InputConstants.KEY_4) {
+                action(Controls.TOOLS.get(event.key() - InputConstants.KEY_1));
             }
         }
         return true;
@@ -238,6 +244,8 @@ public final class Workshop extends Screen {
     @Override
     public void removed() {
 
+        input.setFocused(false);
+        url.setFocused(false);
         if (capture != null) {
             capture.cancel();
             capture = null;
@@ -263,6 +271,9 @@ public final class Workshop extends Screen {
 
     private void show(final @NotNull String next) {
 
+        if (!next.isEmpty()) {
+            dockBelow = false;
+        }
         opened = System.nanoTime();
         page = next;
         input.setFocused(page.equals("edit"));
@@ -371,6 +382,13 @@ public final class Workshop extends Screen {
 
         minecraft.keyboardHandler.setClipboard(packet.markdown());
         notifyUser("copied");
+
+    }
+
+    void agent() {
+
+        minecraft.keyboardHandler.setClipboard("/pinpoint " + packet.folder());
+        notifyUser("prompt");
 
     }
 

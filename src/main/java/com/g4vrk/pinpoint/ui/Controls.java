@@ -21,7 +21,7 @@ final class Controls {
 
     static final int WIDTH = 190;
     static final int TOP = 45;
-    private static final String[] TOOLS = {"pin", "box", "arrow", "comment", "list", "settings", "send", "close"};
+    static final List<String> TOOLS = List.of("pin", "box", "arrow", "comment", "list", "settings", "send", "close");
     private final List<Hit> hits = new ArrayList<>();
     private final Workshop view;
     private String tip = "";
@@ -73,18 +73,19 @@ final class Controls {
         if (!tip.isEmpty()) {
             final int w = c.font().width(tip) + 14;
             final int tx = Math.clamp(c.mx() - w / 2, 3, view.width - w - 3);
-            c.round(tx, 40, w, 17, 5, INK);
-            c.label(tip, tx + 7, 45, TEXT);
+            final int ty = view.dockBelow ? view.height - 57 : 40;
+            c.round(tx, ty, w, 17, 5, INK);
+            c.label(tip, tx + 7, ty + 5, TEXT);
         }
 
     }
 
     private void toolbar(final @NotNull Canvas c) {
 
-        final int step = Math.min(27, (view.width - 38) / TOOLS.length);
-        final int width = step * TOOLS.length + 18;
+        final int step = Math.min(27, (view.width - 38) / TOOLS.size());
+        final int width = step * TOOLS.size() + 18;
         final int x = (view.width - width) / 2;
-        final int y = 7;
+        final int y = view.dockBelow ? view.height - 37 : 7;
         c.card(x, y, width, 30);
         hits.add(new Hit(x, y, width, 30, () -> {}));
         int pos = x + 5;
@@ -106,10 +107,11 @@ final class Controls {
             hits.add(new Hit(pos, y + 3, step, 24, () -> view.action(id)));
             pos += step;
         }
-        if (x > 85) {
+        if (x > 88) {
             c.card(8, y, 76, 30);
             c.icon("pin", 15, y + 8, 14, HOT);
             c.label("Pinpoint", 33, y + 11, TEXT);
+            hits.add(new Hit(8, y, 76, 30, () -> view.action("list")));
         }
 
     }
@@ -127,8 +129,9 @@ final class Controls {
 
     private void button(final @NotNull Canvas c, final int x, final int y, final int w, final @NotNull String label, final boolean active, final @NotNull Runnable action) {
 
-        final int fill = active ? HOT : c.over(x, y, w, 19) ? 0xff513125 : 0xff30201b;
-        c.round(x, y, w, 19, 5, fill);
+        final boolean hover = c.over(x, y, w, 19);
+        final int fill = active ? (hover ? GOLD : HOT) : hover ? 0xff503127 : 0xff2d2522;
+        c.round(x, y, w, 19, 3, fill);
         c.clipped(label, x + Math.max(2, (w - c.font().width(label)) / 2), y + 6, w - 4, active ? INK : TEXT);
         hits.add(new Hit(x, y, w, 19, action));
 
@@ -142,7 +145,8 @@ final class Controls {
             final String type = Note.TYPES[i];
             button(c, x + 9 + i * 43, y + 33, 41, tr(type), view.kind.equals(type), () -> view.kind = type);
         }
-        c.round(x + 9, y + 59, 172, 58, 5, INK);
+        c.round(x + 9, y + 59, 172, 58, 5, EDGE);
+        c.round(x + 10, y + 60, 170, 56, 4, INK);
         view.input.setX(x + 14);
         view.input.setY(y + 63);
         view.input.extractRenderState(c.gui(), c.mx(), c.my(), delta);
@@ -186,7 +190,7 @@ final class Controls {
             }
             c.badge(i + 1, x + 20, top + 15, note.color(), false, note.created());
             c.clipped(tr(note.type()) + " · " + note.target().label(), x + 37, top + 5, 139, note.color());
-            c.clipped(note.text(), x + 37, top + 17, 139, TEXT);
+            c.clipped(note.text().lines().findFirst().orElse(""), x + 37, top + 17, 139, TEXT);
             hits.add(new Hit(x + 5, top, WIDTH - 10, 31, () -> view.edit(note, index)));
         }
         if (count > rows) {
@@ -222,12 +226,17 @@ final class Controls {
 
     private void result(final @NotNull Canvas c, final int x, final int y) {
 
-        header(c, x, y, 100, tr(view.packet.status()));
+        header(c, x, y, 126, tr(view.packet.status()));
         c.icon("copy", x + 13, y + 36, 14, GOLD);
         c.icon("folder", x + 13, y + 61, 14, GOLD);
         button(c, x + 35, y + 34, 146, tr("copy"), false, view::copy);
         button(c, x + 35, y + 59, 146, tr("folder"), false, view::folder);
-        c.clipped(tr("privacy"), x + 10, y + 84, 170, MUTED);
+        c.icon("send", x + 13, y + 86, 14, GOLD);
+        button(c, x + 35, y + 84, 146, tr("agent"), true, view::agent);
+        if (c.over(x + 35, y + 84, 146, 19)) {
+            tip = tr("agentHint");
+        }
+        c.clipped(tr("privacy"), x + 10, y + 110, 170, MUTED);
 
     }
 
