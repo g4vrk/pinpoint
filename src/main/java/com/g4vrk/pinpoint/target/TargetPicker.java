@@ -18,11 +18,11 @@ import java.util.Map;
 /**
  * Client-thread entry points for picking and projecting annotations.
  */
-public final class Targets {
+public final class TargetPicker {
 
     private static boolean initialized;
 
-    private Targets() {
+    private TargetPicker() {
 
     }
 
@@ -61,15 +61,6 @@ public final class Targets {
             }
         }
         return details;
-
-    }
-
-    /**
-     * Picks the foremost target in GUI coordinates, preserving the original screen context.
-     */
-    public static @NotNull Target pick(final @Nullable Screen original, final int x, final int y) {
-
-        return pick(original, x, y, true);
 
     }
 

@@ -16,17 +16,17 @@ import java.util.stream.Stream;
 /**
  * Applies privacy rules before producing either representation of the report.
  */
-public final class Reports {
+final class ReportFormat {
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final Pattern ADDRESS = Pattern.compile("(?i)(?<![\\w.])(?:(?:\\d{1,3}\\.){3}\\d{1,3}|\\[[\\da-f:.%]+]|(?:[\\da-f]{0,4}:){3,7}[\\da-f]{0,4})(?::\\d{1,5})?(?![\\w.])");
     private static final Pattern PRIVATE_URL = Pattern.compile("(?i)https?://\\S+");
 
-    private Reports() {
+    private ReportFormat() {
 
     }
 
-    public static @NotNull Report redact(final @NotNull Report report, final @NotNull String server, final @NotNull List<String> names) {
+    static @NotNull Report redact(final @NotNull Report report, final @NotNull String server, final @NotNull List<String> names) {
 
         final String users = names.stream().filter(name -> !name.isBlank()).distinct().map(Pattern::quote).collect(Collectors.joining("|"));
         final Pattern nick = Pattern.compile(users.isEmpty() ? "(?!)" : "(?i)(?<![a-z0-9_])(?:" + users + ")(?![a-z0-9_])");
@@ -48,7 +48,7 @@ public final class Reports {
 
     }
 
-    public static @NotNull String json(final @NotNull Report report) {
+    static @NotNull String json(final @NotNull Report report) {
 
         return GSON.toJson(report);
 
@@ -83,7 +83,7 @@ public final class Reports {
 
     }
 
-    public static @NotNull String markdown(final @NotNull Report report) {
+    static @NotNull String markdown(final @NotNull Report report) {
 
         final StringBuilder text = new StringBuilder("# Pinpoint\n\n");
         details(text, report.context());

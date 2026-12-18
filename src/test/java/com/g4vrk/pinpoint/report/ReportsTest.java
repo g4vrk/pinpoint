@@ -25,12 +25,12 @@ final class ReportsTest {
 
         final String details = "player=Mira42, peer=<Fox_87>, host=play.example.test, remote=/192.0.2.17:29876, owner=Mira42";
         final Report source = reportWithDetails(details);
-        final Report redacted = Reports.redact(source, SERVER, NAMES);
+        final Report redacted = ReportFormat.redact(source, SERVER, NAMES);
 
         assertPrivate(GSON.toJson(redacted));
-        assertPrivate(Reports.json(redacted));
-        assertPrivate(Reports.markdown(redacted));
-        assertPrivate(Reports.index(redacted));
+        assertPrivate(ReportFormat.json(redacted));
+        assertPrivate(ReportFormat.markdown(redacted));
+        assertPrivate(ReportFormat.index(redacted));
         assertEquals(reportWithDetails(details), source);
 
         final Entry note = redacted.notes().getFirst();
@@ -51,7 +51,7 @@ final class ReportsTest {
 
         final String line = "Connected to /198.51.100.23:31415 from 203.0.113.8";
         final Report source = new Report(Map.of(), List.of(), List.of(), List.of(), List.of(line));
-        final Report redacted = Reports.redact(source, "", List.of());
+        final Report redacted = ReportFormat.redact(source, "", List.of());
         final String log = redacted.logs().getFirst();
 
         assertTrue(log.contains("Connected"));
@@ -69,7 +69,7 @@ final class ReportsTest {
         final Entry second = new Entry(2, "entity", "#102030", "", Map.of());
         final Report source = new Report(Map.of("world", "Север"), List.of("Fabric API"), List.of(first, second), List.of("Привет!", "你好"), List.of("a\r\nb"));
 
-        final String json = Reports.json(source);
+        final String json = ReportFormat.json(source);
         assertFalse(json.contains("\n"));
         assertEquals(source, GSON.fromJson(json, Report.class));
 
@@ -82,7 +82,7 @@ final class ReportsTest {
         final Entry second = new Entry(2, "idea", "#abcdef", "", Map.of("kind", "entity", "type", "minecraft:player", "id", "12", "npcId", "seller"));
         final Report report = new Report(Map.of(), List.of("mod"), List.of(first, second), List.of("chat"), List.of("log"));
 
-        assertEquals("- #1 block minecraft:ice @ 1, 2, 3 — Лёд тает\n- #2 entity minecraft:player id=12 npcId=seller\n", Reports.index(report));
+        assertEquals("- #1 block minecraft:ice @ 1, 2, 3 — Лёд тает\n- #2 entity minecraft:player id=12 npcId=seller\n", ReportFormat.index(report));
 
     }
 
@@ -91,7 +91,7 @@ final class ReportsTest {
 
         final Entry note = new Entry(1, "block", "#abcdef", "Первая 🧊\nВторая", Map.of());
         final Report source = new Report(Map.of(), List.of(), List.of(note), List.of("北\n南"), List.of("Начало\nКонец"));
-        final String markdown = Reports.markdown(source);
+        final String markdown = ReportFormat.markdown(source);
 
         assertLineBreak(markdown, "Первая 🧊", "Вторая");
         assertLineBreak(markdown, "北", "南");

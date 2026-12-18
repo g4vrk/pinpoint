@@ -34,7 +34,7 @@ final class PacketTest {
             assertTrue(first.isAbsolute());
             assertFalse(Files.exists(first.resolve("clean.png")));
             assertEquals("", Files.readString(first.resolve("index.md")));
-            assertEquals(Reports.json(report), Files.readString(first.resolve("report.json")));
+            assertEquals(ReportFormat.json(report), Files.readString(first.resolve("report.json")));
             dimensions(first.resolve("screenshot.png"), 640, 1280);
 
             final Path second = Packet.write(both, large, small).folder();

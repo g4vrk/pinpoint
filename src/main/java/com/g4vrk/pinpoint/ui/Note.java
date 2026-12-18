@@ -3,7 +3,7 @@ package com.g4vrk.pinpoint.ui;
 import com.g4vrk.pinpoint.report.Entry;
 import com.g4vrk.pinpoint.target.Point;
 import com.g4vrk.pinpoint.target.Target;
-import com.g4vrk.pinpoint.target.Targets;
+import com.g4vrk.pinpoint.target.TargetPicker;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -29,7 +29,7 @@ record Note(@NotNull Target target, @NotNull String tool, int x, int y, int endX
     @Nullable Point location(final @Nullable Screen screen, final int w, final int h) {
 
         if (target.world() != null) {
-            return screen == null ? Targets.project(target) : null;
+            return screen == null ? TargetPicker.project(target) : null;
         }
         final String owner = target.details().getOrDefault("screen", "");
         if (!owner.equals(screen == null ? "" : screen.getClass().getName())) {

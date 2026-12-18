@@ -1,6 +1,6 @@
 package com.g4vrk.pinpoint.ui;
 
-import com.g4vrk.pinpoint.Preferences;
+import com.g4vrk.pinpoint.config.ExportSettings;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -17,7 +17,7 @@ import static com.g4vrk.pinpoint.ui.Canvas.tr;
 /**
  * Layout and hit regions come from the same extraction pass, including during animation.
  */
-final class Controls {
+final class EditorControls {
 
     static final int WIDTH = 190;
     static final int TOP = 45;
@@ -26,7 +26,7 @@ final class Controls {
     private final Workshop view;
     private String tip = "";
 
-    Controls(final @NotNull Workshop view) {
+    EditorControls(final @NotNull Workshop view) {
 
         this.view = view;
 
@@ -202,7 +202,7 @@ final class Controls {
 
     private void settings(final @NotNull Canvas c, final int x, final int y, final float delta) {
 
-        final Preferences cfg = view.config;
+        final ExportSettings cfg = view.config;
         header(c, x, y, 184, tr("settings"));
         button(c, x + 9, y + 32, 172, tr("identity") + "  " + tr(cfg.disclose ? "show" : "hide"), cfg.disclose, () -> cfg.disclose = !cfg.disclose);
         button(c, x + 9, y + 55, 84, tr("chat") + "  " + cfg.chatLines, false, () -> cfg.chatLines = next(cfg.chatLines));

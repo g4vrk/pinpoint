@@ -1,4 +1,4 @@
-package com.g4vrk.pinpoint;
+package com.g4vrk.pinpoint.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -13,7 +13,7 @@ import java.nio.file.Path;
 /**
  * Local-only defaults. Reading a URL alone never enables uploads.
  */
-public final class Preferences {
+public final class ExportSettings {
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pinpoint.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -25,11 +25,11 @@ public final class Preferences {
     public boolean upload;
     public String webhook = "";
 
-    public static @NotNull Preferences load() {
+    public static @NotNull ExportSettings load() {
 
         try {
             if (Files.isRegularFile(FILE)) {
-                final Preferences value = GSON.fromJson(Files.readString(FILE), Preferences.class);
+                final ExportSettings value = GSON.fromJson(Files.readString(FILE), ExportSettings.class);
                 if (value != null && value.webhook != null) {
                     value.chatLines = Math.clamp(value.chatLines, 0, 100);
                     value.logLines = Math.clamp(value.logLines, 0, 100);
@@ -38,9 +38,9 @@ public final class Preferences {
                 }
             }
         } catch (final IOException | RuntimeException ignored) {
-            // A broken file must fail closed without printing a secret URL.
+            return new ExportSettings();
         }
-        return new Preferences();
+        return new ExportSettings();
 
     }
 

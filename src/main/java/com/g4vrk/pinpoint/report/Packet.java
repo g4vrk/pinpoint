@@ -38,15 +38,15 @@ public record Packet(@NotNull Path folder, @NotNull String markdown, @NotNull St
         final Path root = Files.createDirectories(data.root().resolve("pinpoint").toAbsolutePath().normalize());
         final Path dir = Files.createDirectory(root.resolve(STAMP.format(LocalDateTime.now())));
         final Report report = data.finish();
-        final String text = Reports.markdown(report);
+        final String text = ReportFormat.markdown(report);
         final boolean includeClean = data.saveClean() && clean != null;
         if (includeClean) {
             clean.writeToFile(dir.resolve("clean.png"));
         }
         screenshot(marked, dir.resolve("screenshot.png"));
         Files.writeString(dir.resolve("report.md"), text);
-        Files.writeString(dir.resolve("index.md"), Reports.index(report));
-        Files.writeString(dir.resolve("report.json"), Reports.json(report));
+        Files.writeString(dir.resolve("index.md"), ReportFormat.index(report));
+        Files.writeString(dir.resolve("report.json"), ReportFormat.json(report));
         publish(dir);
 
         if (data.endpoint().isEmpty()) {
