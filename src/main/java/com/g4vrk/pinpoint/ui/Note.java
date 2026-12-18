@@ -18,7 +18,7 @@ import java.util.Map;
 record Note(@NotNull Target target, @NotNull String tool, int x, int y, int endX, int endY, int width, int height, @NotNull String type, int color, @NotNull String text, long created) {
 
     static final String[] TYPES = {"bug", "change", "question", "idea"};
-    static final int[] COLORS = {0xffff4d1a, 0xffffad36, 0xff7bcaff, 0xff85e4b5, 0xffd59cff};
+    static final int[] COLORS = {Canvas.HOT, 0xffffad36, 0xff7bcaff, 0xff85e4b5, 0xffd59cff};
 
     @NotNull Note edited(final @NotNull String kind, final int tint, final @NotNull String comment) {
 
@@ -33,6 +33,9 @@ record Note(@NotNull Target target, @NotNull String tool, int x, int y, int endX
         }
         final String owner = target.details().getOrDefault("screen", "");
         if (!owner.equals(screen == null ? "" : screen.getClass().getName())) {
+            return null;
+        }
+        if (screen != null && !screen.getTitle().getString().equals(target.details().get("title"))) {
             return null;
         }
         if (target.width() > 1 && target.height() > 1) {

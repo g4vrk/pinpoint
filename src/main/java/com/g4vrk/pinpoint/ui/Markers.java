@@ -86,6 +86,11 @@ final class Markers {
 
     private void hover(final @NotNull Canvas c) {
 
+        if (!view.tool.equals("pin")) {
+            c.gui().fill(c.mx() - 5, c.my(), c.mx() + 6, c.my() + 1, Canvas.GOLD);
+            c.gui().fill(c.mx(), c.my() - 5, c.mx() + 1, c.my() + 6, Canvas.GOLD);
+            return;
+        }
         final Target target = pick(view.original, c.mx(), c.my(), false);
         if (target.volume() != null) {
             outline(c, target.volume());
@@ -163,8 +168,8 @@ final class Markers {
         }
         dragging = false;
         final boolean drag = Math.hypot(x - startX, y - startY) > 4;
-        final String tool = drag && !view.tool.equals("arrow") ? "box" : view.tool;
-        final Target target = drag || tool.equals("comment") ? point(view.original, startX, startY) : pick(view.original, startX, startY, true);
+        final String tool = drag ? view.tool.equals("arrow") ? "arrow" : "box" : view.tool.equals("pin") ? "pin" : "comment";
+        final Target target = tool.equals("pin") ? pick(view.original, startX, startY, true) : point(view.original, startX, startY);
         final Note note = new Note(target, tool, startX, startY, x, y, view.width, view.height, Note.TYPES[0], Canvas.HOT, "", System.nanoTime());
         view.edit(note, view.notes.size());
 

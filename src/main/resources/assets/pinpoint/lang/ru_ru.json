@@ -1,13 +1,13 @@
 {
     "key.category.pinpoint.tools": "Pinpoint",
     "key.pinpoint.annotate": "Добавить пометку",
-    "pinpoint.pin": "Пин",
-    "pinpoint.box": "Рамка",
-    "pinpoint.arrow": "Стрелка",
-    "pinpoint.comment": "Комментарий на экране",
+    "pinpoint.pin": "Пин · 1",
+    "pinpoint.box": "Рамка · 2",
+    "pinpoint.arrow": "Стрелка · 3",
+    "pinpoint.comment": "Комментарий на экране · 4",
     "pinpoint.list": "Пометки",
     "pinpoint.settings": "Настройки",
-    "pinpoint.send": "Отправить · Ctrl + Enter",
+    "pinpoint.send": "Экспорт · Ctrl + Enter",
     "pinpoint.close": "Выйти · Esc",
     "pinpoint.bug": "Баг",
     "pinpoint.change": "Правка",
@@ -26,7 +26,7 @@
     "pinpoint.endpoint": "Адрес вебхука",
     "pinpoint.on": "Вкл",
     "pinpoint.off": "Выкл",
-    "pinpoint.privacy": "На снимках видны все данные",
+    "pinpoint.privacy": "Проверьте снимки перед отправкой",
     "pinpoint.saved": "Сохранено на диске",
     "pinpoint.uploaded": "Сохранено и отправлено",
     "pinpoint.offline": "Сохранено · Сбой отправки",
@@ -34,5 +34,8 @@
     "pinpoint.copied": "Скопировано",
     "pinpoint.folder": "Открыть папку",
     "pinpoint.invalid": "Укажите адрес HTTP(S)",
-    "pinpoint.error": "Не удалось сохранить"
+    "pinpoint.error": "Не удалось сохранить",
+    "pinpoint.agent": "Отправить агенту",
+    "pinpoint.agentHint": "Копировать путь · Ctrl + Shift + C",
+    "pinpoint.prompt": "Команда скопирована"
 }
