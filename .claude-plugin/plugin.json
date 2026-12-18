@@ -1,0 +1,9 @@
+{
+  "name": "pinpoint",
+  "version": "1.0.0",
+  "description": "Trace Minecraft Pinpoint annotations to source files and configuration.",
+  "author": {
+    "name": "g4vrk"
+  },
+  "license": "MIT"
+}
