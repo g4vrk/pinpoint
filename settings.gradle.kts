@@ -6,4 +6,8 @@ pluginManagement {
     }
 }
 
+plugins {
+    id("io.pfaulabs.jakiri") version "0.5.4"
+}
+
 rootProject.name = "pinpoint"
