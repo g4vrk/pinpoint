@@ -8,6 +8,7 @@
     "license": "MIT",
     "icon": "assets/pinpoint/icon.png",
     "environment": "client",
+    "mixins": ["pinpoint.mixins.json"],
     "entrypoints": {
         "client": ["com.g4vrk.pinpoint.Pinpoint"]
     },

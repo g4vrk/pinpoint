@@ -1,0 +1,14 @@
+{
+    "required": false,
+    "package": "com.g4vrk.pinpoint.target.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "client": [
+        "ContainerScreenMixin",
+        "GameRendererMixin",
+        "GuiTextMixin",
+        "TooltipMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 0
+    }
+}
