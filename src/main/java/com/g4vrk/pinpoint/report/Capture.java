@@ -1,5 +1,6 @@
 package com.g4vrk.pinpoint.report;
 
+import com.g4vrk.pinpoint.target.GuiCapture;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -28,6 +29,7 @@ public final class Capture {
         this.data = data;
         this.complete = complete;
         this.failure = failure;
+        GuiCapture.protect(data.mask());
 
     }
 
@@ -40,6 +42,7 @@ public final class Capture {
     public void cancel() {
 
         cancelled = true;
+        GuiCapture.protect(null);
         if (original != null) {
             original.close();
             original = null;
@@ -74,6 +77,7 @@ public final class Capture {
             frames = 0;
             return;
         }
+        GuiCapture.protect(null);
         final @Nullable NativeImage clean = original;
         original = null;
         CompletableFuture.runAsync(() -> {

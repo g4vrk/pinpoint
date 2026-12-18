@@ -18,9 +18,6 @@
     "pinpoint.placeholder": "Describe what you see…",
     "pinpoint.empty": "Add a pin first",
     "pinpoint.area": "Screen area",
-    "pinpoint.identity": "Server & names",
-    "pinpoint.show": "Visible",
-    "pinpoint.hide": "Hidden",
     "pinpoint.chat": "Chat",
     "pinpoint.logs": "Logs",
     "pinpoint.endpoint": "Webhook URL",
@@ -37,5 +34,6 @@
     "pinpoint.error": "Could not save",
     "pinpoint.agent": "Send to agent",
     "pinpoint.agentHint": "Copy path · Ctrl + Shift + C",
-    "pinpoint.prompt": "Agent prompt copied"
+    "pinpoint.prompt": "Agent prompt copied",
+    "pinpoint.clean": "Unmarked copy"
 }

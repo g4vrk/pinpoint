@@ -10,5 +10,11 @@
 *.hprof
 hs_err_pid*
 .env
+/.mcp.json
+/.cursor/mcp.json
+/.codex/config.toml
+/config/pinpoint.json
+/pinpoint/
+__pycache__/
 .DS_Store
 Thumbs.db

@@ -18,7 +18,6 @@ public final class ExportSettings {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pinpoint.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public boolean disclose;
     public boolean saveClean;
     public int chatLines;
     public int logLines;

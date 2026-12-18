@@ -1,14 +1,20 @@
 package com.g4vrk.pinpoint.report;
 
+import com.g4vrk.pinpoint.target.GuiCapture;
 import com.google.gson.Gson;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -25,7 +31,7 @@ final class ReportsTest {
 
         final String details = "player=Mira42, peer=<Fox_87>, host=play.example.test, remote=/192.0.2.17:29876, owner=Mira42";
         final Report source = reportWithDetails(details);
-        final Report redacted = ReportFormat.redact(source, SERVER, NAMES);
+        final Report redacted = ReportPrivacy.redact(source, ReportPrivacy.filter(Path.of("."), SERVER, NAMES));
 
         assertPrivate(GSON.toJson(redacted));
         assertPrivate(ReportFormat.json(redacted));
@@ -51,13 +57,65 @@ final class ReportsTest {
 
         final String line = "Connected to /198.51.100.23:31415 from 203.0.113.8";
         final Report source = new Report(Map.of(), List.of(), List.of(), List.of(), List.of(line));
-        final Report redacted = ReportFormat.redact(source, "", List.of());
+        final Report redacted = ReportPrivacy.redact(source, ReportPrivacy.filter(Path.of("."), "", List.of()));
         final String log = redacted.logs().getFirst();
 
         assertTrue(log.contains("Connected"));
         assertFalse(log.contains("198.51.100.23"));
         assertFalse(log.contains("31415"));
         assertFalse(log.contains("203.0.113.8"));
+
+    }
+
+    @Test
+    void masksProfilePathsAndNetworkDetailsInEveryFormat() {
+
+        final Path root = Path.of("sample profile").toAbsolutePath();
+        final UnaryOperator<String> mask = ReportPrivacy.filter(root, SERVER, NAMES);
+        final String profile = root.toString();
+        final String input = profile + " " + profile.replace('\\', '/') + " " + profile.replace("\\", "\\\\") + " https://example.invalid/private [2001:db8::1]:25565 2001:db8::2";
+        final Report redacted = ReportPrivacy.redact(reportWithDetails(input), mask);
+
+        for (final String text : List.of(ReportFormat.json(redacted), ReportFormat.index(redacted), ReportFormat.markdown(redacted))) {
+            assertFalse(text.contains("sample profile"));
+            assertFalse(text.contains("example.invalid"));
+            assertFalse(text.contains("db8"));
+            assertTrue(text.contains("[profile]"));
+        }
+        assertEquals("minecraft:stone", mask.apply("minecraft:stone"));
+
+    }
+
+    @Test
+    void preservesSchemaAndRegistryIdsEvenWhenPlayersShareTheirNames() {
+
+        final Map<String, String> fields = Map.of("label", "stone", "type", "minecraft:stone", "position", "3, 4, 5");
+        final Report source = new Report(fields, List.of(), List.of(), List.of(), List.of());
+        final UnaryOperator<String> mask = ReportPrivacy.filter(Path.of("."), "", List.of("type", "position", "minecraft", "stone"));
+
+        assertEquals(Map.of("label", "[player]", "type", "minecraft:stone", "position", "3, 4, 5"), ReportPrivacy.redact(source, mask).context());
+
+    }
+
+    @Test
+    void filtersGuiGlyphsOnlyDuringCapture() {
+
+        final FormattedCharSequence glyphs = FormattedCharSequence.forward(NAMES.getFirst(), Style.EMPTY);
+        assertSame(glyphs, GuiCapture.sanitized(glyphs));
+        GuiCapture.protect(ReportPrivacy.filter(Path.of("."), SERVER, NAMES));
+        try {
+            assertTrue(GuiCapture.capturing());
+            final StringBuilder visible = new StringBuilder();
+            GuiCapture.sanitized(glyphs).accept((index, style, codePoint) -> {
+                visible.appendCodePoint(codePoint);
+                return true;
+            });
+            assertEquals("[player]", visible.toString());
+        } finally {
+            GuiCapture.protect(null);
+        }
+        assertFalse(GuiCapture.capturing());
+        assertSame(glyphs, GuiCapture.sanitized(glyphs));
 
     }
 

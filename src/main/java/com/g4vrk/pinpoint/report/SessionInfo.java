@@ -16,8 +16,11 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Reads client data on the game thread and caps optional history at 100 lines.
@@ -25,7 +28,7 @@ import java.util.Map;
 public final class SessionInfo {
 
     private static final ArrayDeque<String> CHAT = new ArrayDeque<>();
-    private static final List<String> NAMES = new ArrayList<>();
+    private static final Set<String> NAMES = new LinkedHashSet<>();
 
     private SessionInfo() {
 
@@ -35,7 +38,7 @@ public final class SessionInfo {
 
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, parameters, time) -> {
             remember(message.getString());
-            if (sender != null && !NAMES.contains(sender.name())) {
+            if (sender != null) {
                 NAMES.add(sender.name());
             }
         });
@@ -70,7 +73,7 @@ public final class SessionInfo {
         final Map<String, String> context = new LinkedHashMap<>();
         context.put("Minecraft", "26.3");
         context.put("created", Instant.now().toString());
-        context.put("server", remote == null ? "local" : config.disclose ? address : "[hidden]");
+        context.put("server", remote == null ? "local" : "[hidden]");
         context.put("viewport", client.getWindow().getGuiScaledWidth() + " x " + client.getWindow().getGuiScaledHeight());
         if (client.level != null && client.player != null) {
             context.put("dimension", client.level.dimension().identifier().toString());
@@ -79,17 +82,19 @@ public final class SessionInfo {
             TargetPicker.crosshair(client).forEach((key, value) -> context.put("crosshair." + key, value));
         }
         if (client.getConnection() != null) {
-            client.getConnection().getOnlinePlayers().forEach(info -> {
-                if (!NAMES.contains(info.getProfile().name())) {
-                    NAMES.add(info.getProfile().name());
-                }
-            });
+            client.getConnection().getOnlinePlayers().forEach(info -> NAMES.add(info.getProfile().name()));
         }
         final List<String> names = new ArrayList<>(NAMES);
         names.add(client.getUser().getName());
+        for (final Entry entry : entries) {
+            if ("minecraft:player".equals(entry.target().get("type"))) {
+                names.add(entry.target().getOrDefault("name", ""));
+            }
+        }
         final List<String> mods = FabricLoader.getInstance().getAllMods().stream().map(mod -> mod.getMetadata().getId() + " " + mod.getMetadata().getVersion().getFriendlyString()).sorted().toList();
         final List<String> chat = CHAT.stream().skip(Math.max(0, CHAT.size() - config.chatLines)).toList();
-        return new Snapshot(new Report(context, mods, entries, chat, List.of()), client.gameDirectory.toPath(), address, names, config.logLines, config.disclose, config.upload && config.validEndpoint() ? config.webhook : "", config.saveClean);
+        final Path root = client.gameDirectory.toPath();
+        return new Snapshot(new Report(context, mods, entries, chat, List.of()), root, ReportPrivacy.filter(root, address, names), config.logLines, config.upload && config.validEndpoint() ? config.webhook : "", config.saveClean);
 
     }
 
@@ -99,10 +104,8 @@ public final class SessionInfo {
     public record Snapshot(
             @NotNull Report report,
             @NotNull Path root,
-            @NotNull String server,
-            @NotNull List<String> names,
+            @NotNull UnaryOperator<String> mask,
             int lines,
-            boolean disclose,
             @NotNull String endpoint,
             boolean saveClean
     ) {
@@ -110,7 +113,7 @@ public final class SessionInfo {
         @NotNull Report finish() {
 
             final Report full = new Report(report.context(), report.mods(), report.notes(), report.chat(), tail());
-            return disclose ? full : ReportFormat.redact(full, server, names);
+            return ReportPrivacy.redact(full, mask);
 
         }
 

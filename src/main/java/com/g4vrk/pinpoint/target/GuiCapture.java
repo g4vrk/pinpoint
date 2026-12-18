@@ -8,6 +8,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.NotNull;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.function.UnaryOperator;
 
 /**
  * Tracks rendered text only in the relevant extraction passes. Text conversion is deferred until a pick.
@@ -28,8 +30,36 @@ public final class GuiCapture {
     private static @Nullable Tooltip rendered;
     private static @Nullable String layer;
     private static @Nullable Tooltip current;
+    private static volatile @Nullable UnaryOperator<String> privacy;
 
     private GuiCapture() {
+
+    }
+
+    /**
+     * Applies the packet filter only while the client is capturing frames.
+     */
+    public static void protect(final @Nullable UnaryOperator<String> filter) {
+
+        privacy = filter;
+
+    }
+
+    public static boolean capturing() {
+
+        return privacy != null;
+
+    }
+
+    public static @NotNull FormattedCharSequence sanitized(final @NotNull FormattedCharSequence text) {
+
+        final UnaryOperator<String> filter = privacy;
+        if (filter == null) {
+            return text;
+        }
+        final String original = plain(text);
+        final String masked = filter.apply(original);
+        return original.equals(masked) ? text : Component.literal(masked).getVisualOrderText();
 
     }
 
