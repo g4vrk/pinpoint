@@ -7,16 +7,18 @@ import org.jetbrains.annotations.NotNull;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Applies privacy rules before producing either representation of the report.
  */
 public final class Reports {
 
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final Pattern ADDRESS = Pattern.compile("(?i)(?<![\\w.])(?:(?:\\d{1,3}\\.){3}\\d{1,3}|\\[[\\da-f:.%]+]|(?:[\\da-f]{0,4}:){3,7}[\\da-f]{0,4})(?::\\d{1,5})?(?![\\w.])");
     private static final Pattern PRIVATE_URL = Pattern.compile("(?i)https?://\\S+");
 
@@ -49,6 +51,35 @@ public final class Reports {
     public static @NotNull String json(final @NotNull Report report) {
 
         return GSON.toJson(report);
+
+    }
+
+    /**
+     * Summarizes the sanitized notes without exposing NBT, chat or logs.
+     */
+    static @NotNull String index(final @NotNull Report report) {
+
+        final StringBuilder index = new StringBuilder();
+        for (final Entry note : report.notes()) {
+            final Map<String, String> target = note.target();
+            final String kind = target.getOrDefault("kind", note.type());
+            final String name = Stream.of("block", "type", "item", "label").map(target::get).filter(Objects::nonNull).findFirst().orElse("");
+            final StringBuilder line = new StringBuilder("- #").append(note.number()).append(' ').append(kind).append(' ').append(name);
+            for (final String key : List.of("id", "item", "hologramId", "npcId")) {
+                final String value = target.get(key);
+                if (value != null && !value.equals(name)) {
+                    line.append(' ').append(key).append('=').append(value);
+                }
+            }
+            if (target.containsKey("position")) {
+                line.append(" @ ").append(target.get("position"));
+            }
+            if (!note.comment().isBlank()) {
+                line.append(" — ").append(note.comment());
+            }
+            index.append(line.toString().replaceAll("\\R+", " ").stripTrailing()).append('\n');
+        }
+        return index.toString();
 
     }
 

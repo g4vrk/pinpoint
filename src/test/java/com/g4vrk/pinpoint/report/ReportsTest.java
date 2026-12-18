@@ -30,6 +30,7 @@ final class ReportsTest {
         assertPrivate(GSON.toJson(redacted));
         assertPrivate(Reports.json(redacted));
         assertPrivate(Reports.markdown(redacted));
+        assertPrivate(Reports.index(redacted));
         assertEquals(reportWithDetails(details), source);
 
         final Entry note = redacted.notes().getFirst();
@@ -68,7 +69,20 @@ final class ReportsTest {
         final Entry second = new Entry(2, "entity", "#102030", "", Map.of());
         final Report source = new Report(Map.of("world", "Север"), List.of("Fabric API"), List.of(first, second), List.of("Привет!", "你好"), List.of("a\r\nb"));
 
-        assertEquals(source, GSON.fromJson(Reports.json(source), Report.class));
+        final String json = Reports.json(source);
+        assertFalse(json.contains("\n"));
+        assertEquals(source, GSON.fromJson(json, Report.class));
+
+    }
+
+    @Test
+    void indexKeepsOneLinePerNoteAndOmitsVerboseData() {
+
+        final Entry first = new Entry(1, "bug", "#abcdef", "Лёд\r\nтает", Map.of("kind", "block", "block", "minecraft:ice", "position", "1, 2, 3", "nbt", "private"));
+        final Entry second = new Entry(2, "idea", "#abcdef", "", Map.of("kind", "entity", "type", "minecraft:player", "id", "12", "npcId", "seller"));
+        final Report report = new Report(Map.of(), List.of("mod"), List.of(first, second), List.of("chat"), List.of("log"));
+
+        assertEquals("- #1 block minecraft:ice @ 1, 2, 3 — Лёд тает\n- #2 entity minecraft:player id=12 npcId=seller\n", Reports.index(report));
 
     }
 
