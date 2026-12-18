@@ -79,13 +79,16 @@ record Canvas(@NotNull GuiGraphicsExtractor gui, @NotNull Font font, int mx, int
 
     }
 
-    void stroke(final int x, final int y, final int ex, final int ey, final int color) {
+    void line(final int x, final int y, final int ex, final int ey, final int color, final boolean arrow) {
 
         final int length = (int) Math.round(Math.hypot(ex - x, ey - y));
         gui.pose().pushMatrix();
         gui.pose().translate(x, y).rotate((float) Math.atan2(ey - y, ex - x));
-        gui.fill(0, -1, length, 1, color);
-        gui.fill(length - 8, -1, length, 1, color);
+        gui.fill(0, arrow ? -1 : 0, length, 1, color);
+        if (!arrow) {
+            gui.pose().popMatrix();
+            return;
+        }
         gui.pose().translate(length, 0).rotate(.65f);
         gui.fill(-9, -1, 1, 1, color);
         gui.pose().rotate(-1.3f);

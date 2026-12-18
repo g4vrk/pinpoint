@@ -2,6 +2,7 @@ package com.g4vrk.pinpoint.target;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +39,12 @@ public final class Targets {
      */
     public static @NotNull Target pick(final @Nullable Screen original, final int x, final int y) {
 
+        return pick(original, x, y, true);
+
+    }
+
+    public static @NotNull Target pick(final @Nullable Screen original, final int x, final int y, final boolean snapshot) {
+
         final Minecraft client = Minecraft.getInstance();
         final LinkedHashMap<String, String> details = new LinkedHashMap<>();
         if (original != null) {
@@ -51,14 +58,14 @@ public final class Targets {
         }
 
         if (original == null && client.level != null && client.player != null) {
-            final Target hit = WorldPicker.pick(client, x, y);
+            final Target hit = WorldPicker.pick(client, x, y, snapshot);
             if (hit != null) {
                 return hit;
             }
         }
 
         final String title = details.getOrDefault("title", "");
-        return new Target("point", title.isBlank() ? "Screen point" : title, x, y, 1, 1, details, null, "");
+        return new Target("point", title.isBlank() ? Component.translatable("pinpoint.area").getString() : title, x, y, 1, 1, details, null, "");
 
     }
 

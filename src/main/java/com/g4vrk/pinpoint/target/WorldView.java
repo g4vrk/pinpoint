@@ -126,6 +126,16 @@ public final class WorldView {
             return null;
         }
 
+        return project(world);
+
+    }
+
+    /**
+     * Projects one corner of a selection outline in the current dimension.
+     */
+    public static @Nullable Point project(final @NotNull Vec3 world) {
+
+        final Minecraft client = Minecraft.getInstance();
         final Vec3 offset = world.subtract(camera);
         final Vector4f point = clip.transform(new Vector4f((float) offset.x, (float) offset.y, (float) offset.z, 1.0F));
         if (!point.isFinite() || point.w <= 0.0F || Math.abs(point.x) > point.w || Math.abs(point.y) > point.w) {

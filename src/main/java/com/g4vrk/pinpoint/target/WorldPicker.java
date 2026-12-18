@@ -18,6 +18,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +34,7 @@ final class WorldPicker {
 
     }
 
-    static @Nullable Target pick(final @NotNull Minecraft client, final int x, final int y) {
+    static @Nullable Target pick(final @NotNull Minecraft client, final int x, final int y, final boolean snapshot) {
 
         final WorldView.Ray ray = WorldView.ray(client, x, y);
         final ClientLevel level = client.level;
@@ -73,6 +74,16 @@ final class WorldPicker {
         final Map<String, String> details = new LinkedHashMap<>();
         final String dimension = level.dimension().identifier().toString();
         final BlockPos pos = selected == null ? block.getBlockPos() : selected.blockPosition();
+        if (!snapshot) {
+            if (selected != null) {
+                final AABB box = selected.getBoundingBox().move(selected.getPosition(ray.tick()).subtract(selected.position()));
+                return new Target("entity", selected.getName().getString(), x, y, 1, 1, details, position, dimension, box);
+            }
+            final BlockState state = level.getBlockState(pos);
+            final VoxelShape shape = state.getShape(level, pos);
+            final AABB box = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos);
+            return new Target("block", state.getBlock().getName().getString(), x, y, 1, 1, details, position, dimension, box);
+        }
         details.put("dimension", dimension);
         details.put("position", pos.toShortString());
         level.getBiome(pos).unwrapKey().ifPresent(key -> details.put("biome", key.identifier().toString()));
