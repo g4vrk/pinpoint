@@ -414,7 +414,120 @@ def respond(line: bytes) -> dict | None:
     return response | dispatch(request["method"], params)
 
 
-if __name__ == "__main__":
+def unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def configure(path: Path, server: dict) -> bytes | None:
+    import tomllib
+
+    local(path)
+    old = path.read_text("utf-8-sig") if path.exists() else ""
+    codex = path.suffix == ".toml"
+    if codex:
+        config = tomllib.loads(old)
+        servers = config.get("mcp_servers", {})
+    else:
+        config = json.loads(old, object_pairs_hook=unique_keys) if path.exists() else {}
+        if not isinstance(config, dict):
+            raise ValueError(f"Expected JSON object in {path}")
+        servers = config.setdefault("mcpServers", {})
+    if not isinstance(servers, dict):
+        raise ValueError(f"Expected server table in {path}")
+    if "pinpoint" in servers:
+        if servers["pinpoint"] != server:
+            raise ValueError(f"Existing pinpoint entry differs in {path}. Review it before installing.")
+        return None
+    if codex:
+        lines = ["[mcp_servers.pinpoint]"]
+        for key in ("command", "args"):
+            lines.append(f"{key} = {compact(server[key])}")
+        if "env" in server:
+            lines.append(f'env = {{ PINPOINT_DIR = {compact(server["env"]["PINPOINT_DIR"])} }}')
+        updated = old + ("\n\n" if old else "") + "\n".join(lines) + "\n"
+        if tomllib.loads(updated)["mcp_servers"]["pinpoint"] != server:
+            raise ValueError(f"Cannot safely update {path}")
+    else:
+        servers["pinpoint"] = server
+        updated = json.dumps(config, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    return updated.encode("utf-8")
+
+
+def write_atomic(path: Path, data: bytes):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        pending = Path(stream.name)
+        try:
+            stream.write(data)
+            stream.close()
+            pending.replace(path)
+        finally:
+            pending.unlink(missing_ok=True)
+
+
+def check_stdio(server: dict):
+    import subprocess
+
+    messages = [
+        {"id": 1, "method": "initialize", "params": {"protocolVersion": VERSIONS[0],
+            "capabilities": {}, "clientInfo": {"name": "pinpoint-install", "version": "1"}}},
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/list"},
+    ]
+    payload = "".join(compact({"jsonrpc": "2.0", **message}) + "\n" for message in messages)
+    process = subprocess.run([server["command"], *server["args"]], input=payload.encode(),
+                             stdout=subprocess.PIPE, timeout=10, check=True)
+    hello, listing = map(json.loads, process.stdout.splitlines())
+    if (hello["result"]["serverInfo"]["name"] != "pinpoint"
+            or {tool["name"] for tool in listing["result"]["tools"]} != TOOLS.keys()):
+        raise ValueError("Unexpected MCP handshake")
+
+
+def install(dry_run: bool):
+    target = Path.home() / ".local/share/pinpoint/pinpoint-mcp.py"
+    server = {"command": sys.executable, "args": ["-I", str(target)]}
+    if os.environ.get("PINPOINT_DIR"):
+        profile = Path(os.environ["PINPOINT_DIR"]).expanduser().resolve()
+        if not profile.is_dir():
+            raise ValueError("Check PINPOINT_DIR")
+        server["env"] = {"PINPOINT_DIR": str(profile)}
+    try:
+        print("Packet directory:", discover()[0])
+    except ValueError:
+        profiles = [path for path in game_profiles() if path.is_dir()]
+        print("Detected profiles:", *profiles or ["none"])
+        print("No completed packet yet. Export in Minecraft or set PINPOINT_DIR.")
+
+    # Validate every client configuration before modifying any of them.
+    project = Path.cwd()
+    files = [project / name for name in (".mcp.json", ".cursor/mcp.json", ".codex/config.toml")]
+    changes = {path: configure(path, server) for path in files}
+    print("Server:", target)
+    for path, data in changes.items():
+        print("Unchanged:" if data is None else "Configure:", path)
+    if dry_run:
+        return
+    write_atomic(target, Path(__file__).read_bytes())
+    check_stdio(server)
+    for path, data in changes.items():
+        if data is not None:
+            write_atomic(path, data)
+    print("Pinpoint MCP OK: initialize + tools/list, 4 tools. Restart your client and approve the project.")
+
+
+if __name__ == "__main__" and sys.argv[1:] in (["--install"], ["--install", "--dry-run"]):
+    if sys.version_info < (3, 11):
+        sys.exit("Installing requires Python 3.11+")
+    try:
+        install("--dry-run" in sys.argv)
+    except (ValueError, OSError, RuntimeError) as exc:
+        sys.exit(f"Install failed: {exc}")
+elif __name__ == "__main__":
     for line in sys.stdin.buffer:
         response = respond(line)
         if response is not None:
