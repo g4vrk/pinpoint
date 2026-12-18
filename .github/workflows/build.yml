@@ -1,0 +1,110 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history with Gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o gitleaks.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks git --redact --log-opts=--all "$GITHUB_WORKSPACE"
+
+  mcp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I mcp/check_install.py
+      - run: sh install.sh --dry-run
+      - run: ./install.ps1 --dry-run
+        shell: pwsh
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Build and run tests
+        run: ./gradlew --no-daemon build -x jakiriCheck
+
+      - name: Enforce Jakiri slop rules
+        run: ./gradlew --no-daemon jakiriCheck --rule-profile=slop
+
+      - name: Collect the complete Jakiri report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: ./gradlew --no-daemon jakiriCheck --rerun --format=json --output=build/jakiri.json
+
+      - name: Upload Jakiri report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jakiri
+          path: build/jakiri.json
+          if-no-files-found: warn
+
+      - name: Stage the mod and standalone MCP server
+        shell: bash
+        run: |
+          mkdir dist
+          find build/libs -maxdepth 1 -name 'pinpoint-*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
+          jars=(dist/*.jar)
+          test "${#jars[@]}" -eq 1 && test -f "${jars[0]}" || exit 1
+          cp mcp/pinpoint-mcp.py dist/
+
+      - name: Upload release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pinpoint
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: [build, secrets, mcp]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pinpoint
+          path: dist
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.jar dist/pinpoint-mcp.py --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+
+  modrinth:
+    needs: release
+    uses: ./.github/workflows/modrinth.yml
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
