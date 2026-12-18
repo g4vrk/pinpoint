@@ -1,0 +1,143 @@
+package com.g4vrk.pinpoint.ui;
+
+import com.g4vrk.pinpoint.target.Point;
+import com.g4vrk.pinpoint.target.Target;
+import com.g4vrk.pinpoint.target.Targets;
+import net.minecraft.client.gui.screens.Screen;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Scene layer shared by interactive mode and the annotated screenshot.
+ */
+final class Markers {
+
+    private final Workshop view;
+    private int startX;
+    private int startY;
+    private boolean dragging;
+
+    Markers(final @NotNull Workshop view) {
+
+        this.view = view;
+
+    }
+
+    void draw(final @NotNull Canvas c, final boolean interactive) {
+
+        final List<Note> notes = view.notes;
+        for (int i = 0; i < notes.size(); i++) {
+            if (view.page.equals("edit") && view.editing == i) {
+                continue;
+            }
+            paint(c, notes.get(i), i, interactive && i == view.editing);
+        }
+        if (!interactive) {
+            return;
+        }
+        if (view.page.equals("edit")) {
+            paint(c, view.draft, view.editing, true);
+        } else if (dragging) {
+            shape(c, view.tool, startX, startY, c.mx(), c.my(), Canvas.HOT);
+        } else if (!view.controls.inside(c.mx(), c.my())) {
+            hover(c);
+        }
+
+    }
+
+    private void paint(final @NotNull Canvas c, final @NotNull Note note, final int index, final boolean active) {
+
+        final Point p = note.location(view.original, view.width, view.height);
+        if (p == null) {
+            return;
+        }
+        if (note.tool().equals("box") || note.tool().equals("arrow")) {
+            shape(c, note.tool(), p.x(), p.y(), note.endX() * view.width / note.width(), note.endY() * view.height / note.height(), (view.page.equals("edit") && active ? view.tint : note.color()));
+        }
+        if (p.distance() >= 0) {
+            final String distance = Math.round(p.distance()) + " m";
+            c.round(p.x() + 6, p.y() - 7, c.font().width(distance) + 12, 14, 4, 0xe50b0706);
+            c.label(distance, p.x() + 14, p.y() - 4, Canvas.TEXT);
+        }
+        c.badge(index + 1, p.x(), p.y(), (view.page.equals("edit") && active ? view.tint : note.color()), active, note.created());
+
+    }
+
+    private static void shape(final @NotNull Canvas c, final @NotNull String tool, final int x, final int y, final int ex, final int ey, final int color) {
+
+        if (tool.equals("arrow")) {
+            c.stroke(x, y, ex, ey, color);
+        } else {
+            c.frame(x, y, ex, ey, color);
+        }
+
+    }
+
+    private void hover(final @NotNull Canvas c) {
+
+        final Target target = pick(view.original, c.mx(), c.my());
+        if (target.width() > 1 && target.height() > 1) {
+            c.frame(target.x() - 1, target.y() - 1, target.x() + target.width(), target.y() + target.height(), Canvas.GOLD);
+        } else {
+            c.gui().outline(c.mx() - 4, c.my() - 4, 9, 9, Canvas.GOLD);
+        }
+        final int w = Math.min(156, c.font().width(target.label()) + 21);
+        final int x = Math.clamp(c.mx() + 11, 4, view.width - w - 4);
+        final int y = c.my() > view.height - 36 ? c.my() - 24 : c.my() + 13;
+        c.round(x, y, w, 17, 5, 0xef0b0706);
+        c.round(x + 6, y + 6, 5, 5, 2, Canvas.HOT);
+        c.clipped(target.label(), x + 15, y + 5, w - 19, Canvas.TEXT);
+
+    }
+
+    private static @NotNull Target pick(final @Nullable Screen owner, final int x, final int y) {
+
+        try {
+            return Targets.pick(owner, x, y);
+        } catch (final RuntimeException | LinkageError ignored) {
+            return point(owner, x, y);
+        }
+
+    }
+
+    private static @NotNull Target point(final @Nullable Screen screen, final int x, final int y) {
+
+        final Map<String, String> data = screen == null ? Map.of() : Map.of("screen", screen.getClass().getName(), "title", screen.getTitle().getString());
+        return new Target("point", Canvas.tr("area"), x, y, 1, 1, data, null, "");
+
+    }
+
+    void begin(final int x, final int y) {
+
+        for (int i = view.notes.size() - 1; i >= 0; i--) {
+            final Note note = view.notes.get(i);
+            final Point pin = note.location(view.original, view.width, view.height);
+            if (pin != null && Math.hypot(x - pin.x(), y - pin.y()) <= 10) {
+                view.edit(note, i);
+                return;
+            }
+        }
+        startX = x;
+        startY = y;
+        dragging = true;
+
+    }
+
+    void release(final int x, final int y) {
+
+        if (!dragging) {
+            return;
+        }
+        dragging = false;
+        final boolean drag = Math.hypot(x - startX, y - startY) > 4;
+        final String tool = drag && !view.tool.equals("arrow") ? "box" : view.tool;
+        final Target target = drag || tool.equals("comment") ? point(view.original, startX, startY) : pick(view.original, startX, startY);
+        final Note note = new Note(target, tool, startX, startY, x, y, view.width, view.height, Note.TYPES[0], Canvas.HOT, "", System.nanoTime());
+        view.edit(note, view.notes.size());
+
+    }
+
+}

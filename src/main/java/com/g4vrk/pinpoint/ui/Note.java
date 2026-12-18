@@ -1,0 +1,60 @@
+package com.g4vrk.pinpoint.ui;
+
+import com.g4vrk.pinpoint.report.Entry;
+import com.g4vrk.pinpoint.target.Point;
+import com.g4vrk.pinpoint.target.Target;
+import com.g4vrk.pinpoint.target.Targets;
+import net.minecraft.client.gui.screens.Screen;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Original viewport and endpoints allow UI geometry to follow GUI scaling.
+ * A world anchor is projected every frame instead.
+ */
+record Note(@NotNull Target target, @NotNull String tool, int x, int y, int endX, int endY, int width, int height, @NotNull String type, int color, @NotNull String text, long created) {
+
+    static final String[] TYPES = {"bug", "change", "question", "idea"};
+    static final int[] COLORS = {0xffff4d1a, 0xffffad36, 0xff7bcaff, 0xff85e4b5, 0xffd59cff};
+
+    @NotNull Note edited(final @NotNull String kind, final int tint, final @NotNull String comment) {
+
+        return new Note(target, tool, x, y, endX, endY, width, height, kind, tint, comment, System.nanoTime());
+
+    }
+
+    @Nullable Point location(final @Nullable Screen screen, final int w, final int h) {
+
+        if (target.world() != null) {
+            return screen == null ? Targets.project(target) : null;
+        }
+        final String owner = target.details().getOrDefault("screen", "");
+        if (!owner.equals(screen == null ? "" : screen.getClass().getName())) {
+            return null;
+        }
+        return new Point(x * w / width, y * h / height, -1);
+
+    }
+
+    @NotNull Entry entry(final int number) {
+
+        final Map<String, String> details = new LinkedHashMap<>(target.details());
+        details.put("kind", target.kind());
+        details.put("label", target.label());
+        details.put("bounds", target.x() + "," + target.y() + "," + target.width() + "," + target.height());
+        details.put("tool", tool);
+        details.put("start", x + "," + y);
+        details.put("end", endX + "," + endY);
+        details.put("viewport", width + "x" + height);
+        if (target.world() != null) {
+            details.put("anchor", target.world().toString());
+            details.put("dimension", target.dimension());
+        }
+        return new Entry(number, type, "#%06x".formatted(color & 0xffffff), text, details);
+
+    }
+
+}

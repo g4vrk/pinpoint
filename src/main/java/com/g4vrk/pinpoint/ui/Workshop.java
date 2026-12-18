@@ -1,0 +1,390 @@
+package com.g4vrk.pinpoint.ui;
+
+import com.g4vrk.pinpoint.Preferences;
+import com.g4vrk.pinpoint.report.Capture;
+import com.g4vrk.pinpoint.report.Entry;
+import com.g4vrk.pinpoint.report.Packet;
+import com.g4vrk.pinpoint.report.SessionInfo;
+import com.mojang.blaze3d.Blaze3D;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A real screen in the world, or an input layer over the existing screen.
+ * The latter keeps container state and server-side menus alive.
+ */
+public final class Workshop extends Screen {
+
+    private static final List<Note> SESSION = new ArrayList<>();
+    final List<Note> notes = SESSION;
+    final Controls controls = new Controls(this);
+    final @Nullable Screen original;
+    final Preferences config;
+    private final Markers markers = new Markers(this);
+    private final Runnable close;
+    private @Nullable Capture capture;
+    private long opened;
+    private String notice = "";
+    private long until;
+    String page = "";
+    String tool = "pin";
+    String kind = "bug";
+    int tint = Canvas.HOT;
+    int editing = -1;
+    int offset;
+    Note draft;
+    Packet packet;
+    MultiLineEditBox input;
+    EditBox url;
+
+    public Workshop(final @Nullable Screen original, final @NotNull Preferences config, final @NotNull Runnable close) {
+
+        super(Component.literal("Pinpoint"));
+        this.original = original;
+        this.config = config;
+        this.close = close;
+
+    }
+
+    public static void reset() {
+
+        SESSION.clear();
+        SessionInfo.clear();
+
+    }
+
+    @Override
+    protected void init() {
+
+        final String value = input == null ? "" : input.getValue();
+        input = MultiLineEditBox.builder().setShowBackground(false).setShowDecorations(false).setTextColor(Canvas.TEXT).setCursorColor(Canvas.GOLD).setTextShadow(false).setPlaceholder(Component.translatable("pinpoint.placeholder")).build(font, 162, 50, Component.translatable("pinpoint.comment"));
+        input.setCharacterLimit(4096);
+        input.setValue(value);
+        input.setFocused(page.equals("edit"));
+        url = new EditBox(font, 0, 0, 163, 12, Component.literal("Webhook URL"));
+        url.setMaxLength(2048);
+        url.setBordered(false);
+        url.setHint(Component.literal("https://…"));
+        url.setValue(config.webhook);
+        url.setResponder(text -> {
+            config.webhook = text.strip();
+            config.upload = false;
+        });
+
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+
+        return false;
+
+    }
+
+    @Override
+    public void extractBackground(final @NotNull GuiGraphicsExtractor gui, final int x, final int y, final float delta) {
+
+    }
+
+    @Override
+    public void extractRenderState(final @NotNull GuiGraphicsExtractor gui, final int x, final int y, final float delta) {
+
+        gui.nextStratum();
+        final Canvas canvas = new Canvas(gui, font, x, y);
+        if (capture != null) {
+            if (capture.marked()) {
+                markers.draw(canvas, false);
+            }
+            capture.advance(minecraft);
+            return;
+        }
+        gui.fill(0, 0, width, height, 0x300b0706);
+        markers.draw(canvas, true);
+        gui.nextStratum();
+        controls.draw(canvas, delta);
+        if (until > System.nanoTime()) {
+            final int w = font.width(notice) + 20;
+            canvas.round((width - w) / 2, height - 31, w, 21, 6, Canvas.INK);
+            canvas.label(notice, (width - w) / 2 + 10, height - 24, Canvas.TEXT);
+        }
+
+    }
+
+    @Override
+    public boolean mouseClicked(final @NotNull MouseButtonEvent event, final boolean twice) {
+
+        if (capture != null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+            return true;
+        }
+        if (page.equals("edit") && input.isMouseOver(event.x(), event.y())) {
+            input.mouseClicked(event, twice);
+            return true;
+        }
+        if (page.equals("settings")) {
+            url.setFocused(url.isMouseOver(event.x(), event.y()));
+            if (url.isFocused()) {
+                url.mouseClicked(event, twice);
+                return true;
+            }
+        }
+        final int x = (int) event.x();
+        final int y = (int) event.y();
+        if (controls.press(x, y)) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.28f, .22f));
+        } else if (!page.equals("edit") && !page.equals("settings")) {
+            markers.begin(x, y);
+        }
+        return true;
+
+    }
+
+    @Override
+    public boolean mouseReleased(final @NotNull MouseButtonEvent event) {
+
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && capture == null) {
+            input.mouseReleased(event);
+            url.mouseReleased(event);
+            markers.release((int) event.x(), (int) event.y());
+        }
+        return true;
+
+    }
+
+    @Override
+    public boolean mouseDragged(final @NotNull MouseButtonEvent event, final double dx, final double dy) {
+
+        if (page.equals("edit")) {
+            input.mouseDragged(event, dx, dy);
+        } else if (page.equals("settings")) {
+            url.mouseDragged(event, dx, dy);
+        }
+        return true;
+
+    }
+
+    @Override
+    public boolean mouseScrolled(final double x, final double y, final double dx, final double dy) {
+
+        if (page.equals("list")) {
+            offset = Math.clamp(offset - (int) Math.signum(dy), 0, Math.max(0, notes.size() - rows()));
+        } else if (page.equals("edit")) {
+            input.mouseScrolled(x, y, dx, dy);
+        }
+        return true;
+
+    }
+
+    @Override
+    public boolean keyPressed(final @NotNull KeyEvent event) {
+
+        if (event.key() == InputConstants.KEY_ESCAPE) {
+            if (page.isEmpty()) {
+                onClose();
+            } else {
+                back();
+            }
+        } else if (capture == null) {
+            final boolean enter = event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER;
+            if (page.equals("edit")) {
+                if (enter && !event.hasShiftDown()) {
+                    save();
+                } else {
+                    input.keyPressed(event);
+                }
+            } else if (page.equals("settings")) {
+                url.keyPressed(event);
+            } else if (enter && event.hasControlDown()) {
+                send();
+            }
+        }
+        return true;
+
+    }
+
+    @Override
+    public boolean charTyped(final @NotNull CharacterEvent event) {
+
+        if (page.equals("edit")) {
+            input.charTyped(event);
+        } else if (page.equals("settings") && url.isFocused()) {
+            url.charTyped(event);
+        }
+        return true;
+
+    }
+
+    @Override
+    public void onClose() {
+
+        removed();
+        close.run();
+
+    }
+
+    @Override
+    public void removed() {
+
+        if (capture != null) {
+            capture.cancel();
+            capture = null;
+        }
+        if (page.equals("settings")) {
+            back();
+        }
+
+    }
+
+    int rows() {
+
+        return Math.max(1, (height - Controls.TOP - 48) / 32);
+
+    }
+
+    int slide() {
+
+        final double remaining = Math.max(0, 1 - (System.nanoTime() - opened) / 180000000.0);
+        return (int) (remaining * remaining * 18);
+
+    }
+
+    private void show(final @NotNull String next) {
+
+        opened = System.nanoTime();
+        page = next;
+        input.setFocused(page.equals("edit"));
+        url.setFocused(false);
+
+    }
+
+    void back() {
+
+        if (page.equals("settings") && !config.save()) {
+            notifyUser("error");
+        }
+        show("");
+
+    }
+
+    void action(final @NotNull String id) {
+
+        if (id.equals("close")) {
+            onClose();
+            return;
+        }
+        if (page.equals("edit")) {
+            save();
+        } else if (page.equals("settings")) {
+            back();
+            if (id.equals("settings")) {
+                return;
+            }
+        }
+        switch (id) {
+            case "send" -> send();
+            case "list", "settings" -> show(page.equals(id) ? "" : id);
+            default -> {
+                tool = id;
+                show("");
+            }
+        }
+
+    }
+
+    void edit(final @NotNull Note note, final int index) {
+
+        draft = note;
+        kind = note.type();
+        tint = note.color();
+        editing = index;
+        input.setValue(note.text());
+        show("edit");
+
+    }
+
+    void save() {
+
+        final Note note = draft.edited(kind, tint, input.getValue());
+        if (editing == notes.size()) {
+            notes.add(note);
+        } else {
+            notes.set(editing, note);
+        }
+        show("");
+
+    }
+
+    void delete() {
+
+        notes.remove(editing);
+        editing = -1;
+        show("list");
+
+    }
+
+    void toggleUpload() {
+
+        if (!config.validEndpoint()) {
+            notifyUser("invalid");
+            return;
+        }
+        config.upload = !config.upload;
+
+    }
+
+    private void send() {
+
+        if (notes.isEmpty()) {
+            notifyUser("empty");
+            return;
+        }
+        final List<Entry> entries = new ArrayList<>();
+        for (int i = 0; i < notes.size(); i++) {
+            entries.add(notes.get(i).entry(i + 1));
+        }
+        show("");
+        capture = new Capture(SessionInfo.capture(minecraft, config, entries), result -> {
+            capture = null;
+            packet = result;
+            show("result");
+        }, () -> {
+            capture = null;
+            notifyUser("error");
+        });
+
+    }
+
+    void copy() {
+
+        minecraft.keyboardHandler.setClipboard(packet.markdown());
+        notifyUser("copied");
+
+    }
+
+    void folder() {
+
+        Blaze3D.openPath(packet.folder());
+
+    }
+
+    private void notifyUser(final @NotNull String key) {
+
+        notice = Canvas.tr(key);
+        until = System.nanoTime() + 2200000000L;
+
+    }
+
+}
