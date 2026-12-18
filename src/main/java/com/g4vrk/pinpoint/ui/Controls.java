@@ -129,7 +129,7 @@ final class Controls {
 
         final int fill = active ? HOT : c.over(x, y, w, 19) ? 0xff513125 : 0xff30201b;
         c.round(x, y, w, 19, 5, fill);
-        c.clipped(label, x + Math.max(4, (w - c.font().width(label)) / 2), y + 6, w - 7, active ? INK : TEXT);
+        c.clipped(label, x + Math.max(2, (w - c.font().width(label)) / 2), y + 6, w - 4, active ? INK : TEXT);
         hits.add(new Hit(x, y, w, 19, action));
 
     }
@@ -170,7 +170,10 @@ final class Controls {
         final int count = view.notes.size();
         final int rows = view.rows();
         view.offset = Math.clamp(view.offset, 0, Math.max(0, count - rows));
-        header(c, x, y, 40 + Math.max(1, Math.min(count, rows)) * 32, tr("list") + "   " + count);
+        header(c, x, y, 40 + Math.max(1, Math.min(count, rows)) * 32, tr("list"));
+        final int counter = x + 18 + c.font().width(tr("list"));
+        c.round(counter, y + 7, 22, 15, 6, 0xff522310);
+        c.label(Integer.toString(count), counter + 11 - c.font().width(Integer.toString(count)) / 2, y + 11, GOLD);
         if (count == 0) {
             c.label(tr("empty"), x + 12, y + 42, MUTED);
         }
@@ -178,7 +181,7 @@ final class Controls {
             final int index = i;
             final int top = y + 32 + (i - view.offset) * 32;
             final Note note = view.notes.get(i);
-            if (c.over(x + 5, top, WIDTH - 10, 31)) {
+            if (index == view.editing || c.over(x + 5, top, WIDTH - 10, 31)) {
                 c.round(x + 5, top, WIDTH - 10, 31, 5, 0xff39231b);
             }
             c.badge(i + 1, x + 20, top + 15, note.color(), false, note.created());

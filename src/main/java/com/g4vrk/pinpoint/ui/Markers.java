@@ -42,7 +42,7 @@ final class Markers {
             paint(c, view.draft, view.editing, true);
         } else if (dragging) {
             shape(c, view.tool, startX, startY, c.mx(), c.my(), Canvas.HOT);
-        } else if (!view.controls.inside(c.mx(), c.my())) {
+        } else if (view.page.isEmpty() && !view.controls.inside(c.mx(), c.my())) {
             hover(c);
         }
 
@@ -54,15 +54,16 @@ final class Markers {
         if (p == null) {
             return;
         }
+        final int color = view.page.equals("edit") && active ? view.tint : note.color();
         if (note.tool().equals("box") || note.tool().equals("arrow")) {
-            shape(c, note.tool(), p.x(), p.y(), note.endX() * view.width / note.width(), note.endY() * view.height / note.height(), (view.page.equals("edit") && active ? view.tint : note.color()));
+            shape(c, note.tool(), p.x(), p.y(), note.endX() * view.width / note.width(), note.endY() * view.height / note.height(), color);
         }
         if (p.distance() >= 0) {
             final String distance = Math.round(p.distance()) + " m";
             c.round(p.x() + 6, p.y() - 7, c.font().width(distance) + 12, 14, 4, 0xe50b0706);
             c.label(distance, p.x() + 14, p.y() - 4, Canvas.TEXT);
         }
-        c.badge(index + 1, p.x(), p.y(), (view.page.equals("edit") && active ? view.tint : note.color()), active, note.created());
+        c.badge(index + 1, p.x(), p.y(), color, active, note.created());
 
     }
 
