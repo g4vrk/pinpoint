@@ -87,14 +87,37 @@ public final class SessionInfo {
         names.add(client.getUser().getName());
         final List<String> mods = FabricLoader.getInstance().getAllMods().stream().map(mod -> mod.getMetadata().getId() + " " + mod.getMetadata().getVersion().getFriendlyString()).sorted().toList();
         final List<String> chat = CHAT.stream().skip(Math.max(0, CHAT.size() - config.chatLines)).toList();
-        return new Snapshot(new Report(context, mods, entries, chat, List.of()), client.gameDirectory.toPath(), address, names, config.logLines, config.disclose, config.upload && config.validEndpoint() ? config.webhook : "");
+        return new Snapshot(new Report(context, mods, entries, chat, List.of()), client.gameDirectory.toPath(), address, names, config.logLines, config.disclose, config.upload && config.validEndpoint() ? config.webhook : "", config.saveClean);
 
     }
 
     /**
      * Captures options once so a later settings change cannot opt an export into upload.
      */
-    public record Snapshot(@NotNull Report report, @NotNull Path root, @NotNull String server, @NotNull List<String> names, int lines, boolean disclose, @NotNull String endpoint) {
+    public record Snapshot(
+            @NotNull Report report,
+            @NotNull Path root,
+            @NotNull String server,
+            @NotNull List<String> names,
+            int lines,
+            boolean disclose,
+            @NotNull String endpoint,
+            boolean saveClean
+    ) {
+
+        public Snapshot(
+                final @NotNull Report report,
+                final @NotNull Path root,
+                final @NotNull String server,
+                final @NotNull List<String> names,
+                final int lines,
+                final boolean disclose,
+                final @NotNull String endpoint
+        ) {
+
+            this(report, root, server, names, lines, disclose, endpoint, false);
+
+        }
 
         public @NotNull Report finish() {
 

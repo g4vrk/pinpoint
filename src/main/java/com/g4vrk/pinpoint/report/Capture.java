@@ -11,8 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * Lets the render pipeline drain before reading each view. Image ownership is
- * transferred to the writer only once both GPU readbacks have completed.
+ * Waits for the render pipeline before capturing each requested view.
  */
 public final class Capture {
 
@@ -34,7 +33,7 @@ public final class Capture {
 
     public boolean marked() {
 
-        return original != null;
+        return !data.saveClean() || original != null;
 
     }
 
@@ -69,13 +68,13 @@ public final class Capture {
             image.close();
             return;
         }
-        if (original == null) {
+        if (!marked()) {
             original = image;
             waiting = false;
             frames = 0;
             return;
         }
-        final NativeImage clean = original;
+        final @Nullable NativeImage clean = original;
         original = null;
         CompletableFuture.runAsync(() -> {
             try (image; clean) {
