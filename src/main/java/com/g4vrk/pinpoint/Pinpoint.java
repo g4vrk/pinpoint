@@ -50,7 +50,12 @@ public final class Pinpoint implements ClientModInitializer {
 
     }
 
-    private void attach(final @NotNull Minecraft client, final @NotNull Screen screen, final int width, final int height) {
+    private void attach(
+            final @NotNull Minecraft client,
+            final @NotNull Screen screen,
+            final int width,
+            final int height
+    ) {
 
         if (screen instanceof Workshop) {
             return;

@@ -66,7 +66,11 @@ public final class SessionInfo {
 
     }
 
-    public static @NotNull SessionInfo.Snapshot capture(final @NotNull Minecraft client, final @NotNull ExportSettings config, final @NotNull List<Entry> entries) {
+    public static @NotNull SessionInfo.Snapshot capture(
+            final @NotNull Minecraft client,
+            final @NotNull ExportSettings config,
+            final @NotNull List<Entry> entries
+    ) {
 
         final ServerData remote = client.getCurrentServer();
         final String address = remote == null ? "" : remote.ip;

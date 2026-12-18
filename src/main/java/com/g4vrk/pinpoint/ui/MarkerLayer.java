@@ -74,7 +74,15 @@ final class MarkerLayer {
 
     }
 
-    private static void shape(final @NotNull Canvas c, final @NotNull String tool, final int x, final int y, final int ex, final int ey, final int color) {
+    private static void shape(
+            final @NotNull Canvas c,
+            final @NotNull String tool,
+            final int x,
+            final int y,
+            final int ex,
+            final int ey,
+            final int color
+    ) {
 
         if (tool.equals("arrow")) {
             c.line(x, y, ex, ey, color, true);
@@ -128,7 +136,12 @@ final class MarkerLayer {
 
     }
 
-    private static @NotNull Target pick(final @Nullable Screen owner, final int x, final int y, final boolean snapshot) {
+    private static @NotNull Target pick(
+            final @Nullable Screen owner,
+            final int x,
+            final int y,
+            final boolean snapshot
+    ) {
 
         try {
             return TargetPicker.pick(owner, x, y, snapshot);

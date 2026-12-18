@@ -24,7 +24,11 @@ public final class Capture {
     private boolean waiting;
     private boolean cancelled;
 
-    public Capture(final @NotNull SessionInfo.Snapshot data, final @NotNull Consumer<Packet> complete, final @NotNull Runnable failure) {
+    public Capture(
+            final @NotNull SessionInfo.Snapshot data,
+            final @NotNull Consumer<Packet> complete,
+            final @NotNull Runnable failure
+    ) {
 
         this.data = data;
         this.complete = complete;

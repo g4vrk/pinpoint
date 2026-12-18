@@ -216,7 +216,11 @@ public final class GuiCapture {
     /**
      * A vanilla text submission in one HUD layer.
      */
-    private record Line(@NotNull String kind, @NotNull GuiTextRenderState state, @NotNull FormattedCharSequence text) {
+    private record Line(
+            @NotNull String kind,
+            @NotNull GuiTextRenderState state,
+            @NotNull FormattedCharSequence text
+    ) {
 
     }
 

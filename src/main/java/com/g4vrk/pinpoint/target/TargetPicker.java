@@ -64,7 +64,12 @@ public final class TargetPicker {
 
     }
 
-    public static @NotNull Target pick(final @Nullable Screen original, final int x, final int y, final boolean snapshot) {
+    public static @NotNull Target pick(
+            final @Nullable Screen original,
+            final int x,
+            final int y,
+            final boolean snapshot
+    ) {
 
         final Minecraft client = Minecraft.getInstance();
         final LinkedHashMap<String, String> details = new LinkedHashMap<>();
