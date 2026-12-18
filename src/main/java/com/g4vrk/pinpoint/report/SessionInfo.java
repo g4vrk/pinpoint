@@ -1,6 +1,7 @@
 package com.g4vrk.pinpoint.report;
 
 import com.g4vrk.pinpoint.Preferences;
+import com.g4vrk.pinpoint.target.Targets;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,7 @@ public final class SessionInfo {
             context.put("dimension", client.level.dimension().identifier().toString());
             context.put("position", client.player.position().toString());
             context.put("look", client.player.getLookAngle().toString());
+            Targets.crosshair(client).forEach((key, value) -> context.put("crosshair." + key, value));
         }
         if (client.getConnection() != null) {
             client.getConnection().getOnlinePlayers().forEach(info -> {

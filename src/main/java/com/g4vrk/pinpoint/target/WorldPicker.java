@@ -4,10 +4,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Display.TextDisplay;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -52,8 +55,7 @@ final class WorldPicker {
         Vec3 position = end;
 
         for (final Entity entity : level.getEntities(ray.firstPerson() ? camera : null, region, WorldPicker::selectable)) {
-            final Vec3 delta = entity.getPosition(ray.tick()).subtract(entity.position());
-            final AABB bounds = entity.getBoundingBox().move(delta).inflate(entity.getPickRadius());
+            final AABB bounds = bounds(entity, ray.tick()).inflate(entity.getPickRadius());
             final Vec3 point = bounds.contains(ray.start()) ? ray.start() : bounds.clip(ray.start(), end).orElse(null);
             if (point == null) {
                 continue;
@@ -76,7 +78,7 @@ final class WorldPicker {
         final BlockPos pos = selected == null ? block.getBlockPos() : selected.blockPosition();
         if (!snapshot) {
             if (selected != null) {
-                final AABB box = selected.getBoundingBox().move(selected.getPosition(ray.tick()).subtract(selected.position()));
+                final AABB box = bounds(selected, ray.tick());
                 return new Target("entity", selected.getName().getString(), x, y, 1, 1, details, position, dimension, box);
             }
             final BlockState state = level.getBlockState(pos);
@@ -113,14 +115,29 @@ final class WorldPicker {
 
     private static boolean selectable(final @NotNull Entity entity) {
 
-        return !entity.isSpectator() && !entity.isRemoved() && (entity.isPickable() || entity instanceof ItemEntity);
+        return !entity.isSpectator() && !entity.isRemoved() && (entity.isPickable() || entity instanceof ItemEntity || display(entity));
+
+    }
+
+    private static boolean display(final @NotNull Entity entity) {
+
+        return entity instanceof TextDisplay || entity instanceof ArmorStand stand && stand.isMarker() && stand.hasCustomName();
+
+    }
+
+    private static @NotNull AABB bounds(final @NotNull Entity entity, final float tick) {
+
+        if (display(entity)) {
+            final AABB box = entity.getInterpolatedBoundingBox(tick);
+            return box.getSize() == 0.0 ? box.inflate(0.25) : box;
+        }
+        return entity.getBoundingBox().move(entity.getPosition(tick).subtract(entity.position()));
 
     }
 
     private static void describeEntity(final @NotNull Entity entity, final @NotNull Map<String, String> details) {
 
-        details.put("type", BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
-        details.put("id", Integer.toString(entity.getId()));
+        EntityIdentity.describe(entity, details);
         details.put("uuid", entity.getUUID().toString());
         details.put("name", entity.getName().getString());
         details.put("visible", Boolean.toString(!entity.isInvisible()));
@@ -141,7 +158,10 @@ final class WorldPicker {
         try {
             final TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
             entity.saveWithoutId(output);
-            details.put("nbt", output.buildResult().toString());
+            final CompoundTag data = output.buildResult();
+            details.put("nbt", data.toString());
+            EntityIdentity.stored(data, details);
+            data.getCompound(Entity.TAG_DATA).ifPresent(custom -> EntityIdentity.stored(custom, details));
         } catch (final RuntimeException exception) {
             details.put("nbtError", exception.getClass().getSimpleName());
         }
