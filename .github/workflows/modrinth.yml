@@ -1,0 +1,43 @@
+name: Publish to Modrinth
+
+on:
+  workflow_call:
+    secrets:
+      MODRINTH_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CONFIGURED: ${{ secrets.MODRINTH_TOKEN != '' && vars.MODRINTH_PROJECT_ID != '' }}
+    steps:
+      - name: Skip optional publication
+        if: env.CONFIGURED != 'true'
+        run: echo 'Set MODRINTH_TOKEN and MODRINTH_PROJECT_ID to enable Modrinth releases.'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.CONFIGURED == 'true'
+        with:
+          name: pinpoint
+          path: dist
+      - name: Upload Fabric JAR
+        if: env.CONFIGURED == 'true'
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          PROJECT: ${{ vars.MODRINTH_PROJECT_ID }}
+        run: |
+          jar=$(find dist -name '*.jar' -print -quit)
+          minecraft=$(unzip -p "$jar" fabric.mod.json | jq -er '.depends.minecraft')
+          data=$(jq -cn --arg project "$PROJECT" --arg version "${GITHUB_REF_NAME#v}" \
+            --arg game "$minecraft" --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" '
+            {project_id: $project, name: ("Pinpoint " + $version), version_number: $version,
+             changelog: ("[Release notes](" + $url + ")"), version_type: "release", featured: false,
+             loaders: ["fabric"], game_versions: [$game], file_parts: ["jar"], primary_file: "jar",
+             dependencies: [{project_id: "P7dR8mSH", dependency_type: "required"}]}')
+          curl --fail-with-body -sS -A "$GITHUB_REPOSITORY/$GITHUB_REF_NAME (GitHub Actions)" \
+            -H "Authorization: $MODRINTH_TOKEN" --form-string "data=$data" -F "jar=@$jar" \
+            https://api.modrinth.com/v2/version
