@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Trace Minecraft Pinpoint annotations to source files and configuration.",
   "author": {
-    "name": "g4vrk"
+    "name": "Pinpoint contributors"
   },
+  "icon": "./design/icon.png",
   "license": "MIT"
 }

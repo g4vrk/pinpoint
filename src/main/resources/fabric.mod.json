@@ -4,7 +4,11 @@
     "version": "${version}",
     "name": "Pinpoint",
     "description": "Annotate the world and interface, then export a local feedback packet.",
-    "authors": ["g4vrk"],
+    "authors": ["Pinpoint contributors"],
+    "contact": {
+        "sources": "https://github.com/g4vrk/pinpoint",
+        "issues": "https://github.com/g4vrk/pinpoint/issues"
+    },
     "license": "MIT",
     "icon": "assets/pinpoint/icon.png",
     "environment": "client",
