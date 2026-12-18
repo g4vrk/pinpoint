@@ -2,7 +2,7 @@ package com.g4vrk.pinpoint.ui;
 
 import com.g4vrk.pinpoint.target.Point;
 import com.g4vrk.pinpoint.target.Target;
-import com.g4vrk.pinpoint.target.Targets;
+import com.g4vrk.pinpoint.target.TargetPicker;
 import com.g4vrk.pinpoint.target.WorldView;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.phys.AABB;
@@ -16,14 +16,14 @@ import java.util.Map;
 /**
  * Scene layer shared by interactive mode and the annotated screenshot.
  */
-final class Markers {
+final class MarkerLayer {
 
     private final Workshop view;
     private int startX;
     private int startY;
     private boolean dragging;
 
-    Markers(final @NotNull Workshop view) {
+    MarkerLayer(final @NotNull Workshop view) {
 
         this.view = view;
 
@@ -131,7 +131,7 @@ final class Markers {
     private static @NotNull Target pick(final @Nullable Screen owner, final int x, final int y, final boolean snapshot) {
 
         try {
-            return Targets.pick(owner, x, y, snapshot);
+            return TargetPicker.pick(owner, x, y, snapshot);
         } catch (final RuntimeException | LinkageError ignored) {
             return point(owner, x, y);
         }

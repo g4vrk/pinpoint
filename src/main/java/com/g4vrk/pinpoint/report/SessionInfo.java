@@ -1,7 +1,7 @@
 package com.g4vrk.pinpoint.report;
 
-import com.g4vrk.pinpoint.Preferences;
-import com.g4vrk.pinpoint.target.Targets;
+import com.g4vrk.pinpoint.config.ExportSettings;
+import com.g4vrk.pinpoint.target.TargetPicker;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -63,7 +63,7 @@ public final class SessionInfo {
 
     }
 
-    public static @NotNull SessionInfo.Snapshot capture(final @NotNull Minecraft client, final @NotNull Preferences config, final @NotNull List<Entry> entries) {
+    public static @NotNull SessionInfo.Snapshot capture(final @NotNull Minecraft client, final @NotNull ExportSettings config, final @NotNull List<Entry> entries) {
 
         final ServerData remote = client.getCurrentServer();
         final String address = remote == null ? "" : remote.ip;
@@ -76,7 +76,7 @@ public final class SessionInfo {
             context.put("dimension", client.level.dimension().identifier().toString());
             context.put("position", client.player.position().toString());
             context.put("look", client.player.getLookAngle().toString());
-            Targets.crosshair(client).forEach((key, value) -> context.put("crosshair." + key, value));
+            TargetPicker.crosshair(client).forEach((key, value) -> context.put("crosshair." + key, value));
         }
         if (client.getConnection() != null) {
             client.getConnection().getOnlinePlayers().forEach(info -> {
@@ -107,24 +107,10 @@ public final class SessionInfo {
             boolean saveClean
     ) {
 
-        public Snapshot(
-                final @NotNull Report report,
-                final @NotNull Path root,
-                final @NotNull String server,
-                final @NotNull List<String> names,
-                final int lines,
-                final boolean disclose,
-                final @NotNull String endpoint
-        ) {
-
-            this(report, root, server, names, lines, disclose, endpoint, false);
-
-        }
-
-        public @NotNull Report finish() {
+        @NotNull Report finish() {
 
             final Report full = new Report(report.context(), report.mods(), report.notes(), report.chat(), tail());
-            return disclose ? full : Reports.redact(full, server, names);
+            return disclose ? full : ReportFormat.redact(full, server, names);
 
         }
 

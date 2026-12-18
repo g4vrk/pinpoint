@@ -1,7 +1,8 @@
 package com.g4vrk.pinpoint;
 
+import com.g4vrk.pinpoint.config.ExportSettings;
 import com.g4vrk.pinpoint.report.SessionInfo;
-import com.g4vrk.pinpoint.target.Targets;
+import com.g4vrk.pinpoint.target.TargetPicker;
 import com.g4vrk.pinpoint.ui.Workshop;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -26,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Pinpoint implements ClientModInitializer {
 
-    private final Preferences preferences = Preferences.load();
+    private final ExportSettings preferences = ExportSettings.load();
     private @Nullable Workshop layer;
     private KeyMapping binding;
 
@@ -35,7 +36,7 @@ public final class Pinpoint implements ClientModInitializer {
 
         final KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pinpoint", "tools"));
         binding = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pinpoint.annotate", InputConstants.KEY_K, category));
-        Targets.init();
+        TargetPicker.init();
         SessionInfo.init();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (binding.consumeClick()) {

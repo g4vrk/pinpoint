@@ -1,6 +1,6 @@
 package com.g4vrk.pinpoint.ui;
 
-import com.g4vrk.pinpoint.Preferences;
+import com.g4vrk.pinpoint.config.ExportSettings;
 import com.g4vrk.pinpoint.report.Capture;
 import com.g4vrk.pinpoint.report.Entry;
 import com.g4vrk.pinpoint.report.Packet;
@@ -31,10 +31,10 @@ public final class Workshop extends Screen {
 
     private static final List<Note> SESSION = new ArrayList<>();
     final List<Note> notes = SESSION;
-    final Controls controls = new Controls(this);
+    final EditorControls controls = new EditorControls(this);
     final @Nullable Screen original;
-    final Preferences config;
-    private final Markers markers = new Markers(this);
+    final ExportSettings config;
+    private final MarkerLayer markers = new MarkerLayer(this);
     private final Runnable close;
     private @Nullable Capture capture;
     private long opened;
@@ -52,7 +52,7 @@ public final class Workshop extends Screen {
     MultiLineEditBox input;
     EditBox url;
 
-    public Workshop(final @Nullable Screen original, final @NotNull Preferences config, final @NotNull Runnable close) {
+    public Workshop(final @Nullable Screen original, final @NotNull ExportSettings config, final @NotNull Runnable close) {
 
         super(Component.literal("Pinpoint"));
         this.original = original;
@@ -214,7 +214,7 @@ public final class Workshop extends Screen {
             } else if (page.equals("result") && event.key() == InputConstants.KEY_C && event.hasControlDown() && event.hasShiftDown()) {
                 agent();
             } else if (page.isEmpty() && event.key() >= InputConstants.KEY_1 && event.key() <= InputConstants.KEY_4) {
-                action(Controls.TOOLS.get(event.key() - InputConstants.KEY_1));
+                action(EditorControls.TOOLS.get(event.key() - InputConstants.KEY_1));
             }
         }
         return true;
@@ -258,7 +258,7 @@ public final class Workshop extends Screen {
 
     int rows() {
 
-        return Math.max(1, (height - Controls.TOP - 48) / 32);
+        return Math.max(1, (height - EditorControls.TOP - 48) / 32);
 
     }
 
