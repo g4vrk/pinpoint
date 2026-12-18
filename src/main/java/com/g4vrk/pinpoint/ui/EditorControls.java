@@ -204,7 +204,7 @@ final class EditorControls {
 
         final ExportSettings cfg = view.config;
         header(c, x, y, 184, tr("settings"));
-        button(c, x + 9, y + 32, 172, tr("identity") + "  " + tr(cfg.disclose ? "show" : "hide"), cfg.disclose, () -> cfg.disclose = !cfg.disclose);
+        button(c, x + 9, y + 32, 172, tr("clean") + "  " + tr(cfg.saveClean ? "on" : "off"), cfg.saveClean, () -> cfg.saveClean = !cfg.saveClean);
         button(c, x + 9, y + 55, 84, tr("chat") + "  " + cfg.chatLines, false, () -> cfg.chatLines = next(cfg.chatLines));
         button(c, x + 97, y + 55, 84, tr("logs") + "  " + cfg.logLines, false, () -> cfg.logLines = next(cfg.logLines));
         c.label(tr("endpoint"), x + 11, y + 82, MUTED);

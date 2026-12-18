@@ -18,9 +18,6 @@
     "pinpoint.placeholder": "Опишите, что вы видите…",
     "pinpoint.empty": "Сначала добавьте пин",
     "pinpoint.area": "Область экрана",
-    "pinpoint.identity": "Сервер и ники",
-    "pinpoint.show": "Видны",
-    "pinpoint.hide": "Скрыты",
     "pinpoint.chat": "Чат",
     "pinpoint.logs": "Логи",
     "pinpoint.endpoint": "Адрес вебхука",
@@ -37,5 +34,6 @@
     "pinpoint.error": "Не удалось сохранить",
     "pinpoint.agent": "Отправить агенту",
     "pinpoint.agentHint": "Копировать путь · Ctrl + Shift + C",
-    "pinpoint.prompt": "Команда скопирована"
+    "pinpoint.prompt": "Команда скопирована",
+    "pinpoint.clean": "Снимок без меток"
 }

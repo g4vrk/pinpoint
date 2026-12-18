@@ -4,47 +4,18 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.UnaryOperator;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Applies privacy rules before producing either representation of the report.
+ * Renders a sanitized report as JSON, Markdown and a compact note index.
  */
 final class ReportFormat {
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-    private static final Pattern ADDRESS = Pattern.compile("(?i)(?<![\\w.])(?:(?:\\d{1,3}\\.){3}\\d{1,3}|\\[[\\da-f:.%]+]|(?:[\\da-f]{0,4}:){3,7}[\\da-f]{0,4})(?::\\d{1,5})?(?![\\w.])");
-    private static final Pattern PRIVATE_URL = Pattern.compile("(?i)https?://\\S+");
-
     private ReportFormat() {
-
-    }
-
-    static @NotNull Report redact(final @NotNull Report report, final @NotNull String server, final @NotNull List<String> names) {
-
-        final String users = names.stream().filter(name -> !name.isBlank()).distinct().map(Pattern::quote).collect(Collectors.joining("|"));
-        final Pattern nick = Pattern.compile(users.isEmpty() ? "(?!)" : "(?i)(?<![a-z0-9_])(?:" + users + ")(?![a-z0-9_])");
-        final String host = server.startsWith("[") ? server.replaceFirst("].*$", "]") : server.replaceFirst("^([^:]+):\\d+$", "$1");
-        final Pattern domain = Pattern.compile(host.isBlank() ? "(?!)" : "(?i)" + Pattern.quote(host) + "(?::\\d+)?");
-        final UnaryOperator<String> mask = value -> nick.matcher(domain.matcher(ADDRESS.matcher(PRIVATE_URL.matcher(value).replaceAll("[url]")).replaceAll("[ip]")).replaceAll("[server]")).replaceAll("[player]");
-
-        final List<Entry> entries = report.notes().stream().map(note -> new Entry(note.number(), mask.apply(note.type()), mask.apply(note.color()), mask.apply(note.comment()), masked(note.target(), mask))).toList();
-
-        return new Report(masked(report.context(), mask), report.mods().stream().map(mask).toList(), entries, report.chat().stream().map(mask).toList(), report.logs().stream().map(mask).toList());
-
-    }
-
-    private static @NotNull Map<String, String> masked(final @NotNull Map<String, String> source, final @NotNull UnaryOperator<String> mask) {
-
-        final Map<String, String> result = new LinkedHashMap<>();
-        source.forEach((key, value) -> result.put(mask.apply(key), mask.apply(value)));
-        return result;
 
     }
 

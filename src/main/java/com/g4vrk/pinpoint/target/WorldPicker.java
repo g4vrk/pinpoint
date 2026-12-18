@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -138,6 +139,10 @@ final class WorldPicker {
     private static void describeEntity(final @NotNull Entity entity, final @NotNull Map<String, String> details) {
 
         EntityIdentity.describe(entity, details);
+        if (entity instanceof Player) {
+            details.put("name", entity.getName().getString());
+            return;
+        }
         details.put("uuid", entity.getUUID().toString());
         details.put("name", entity.getName().getString());
         details.put("visible", Boolean.toString(!entity.isInvisible()));

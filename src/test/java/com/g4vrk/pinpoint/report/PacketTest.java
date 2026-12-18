@@ -24,8 +24,8 @@ final class PacketTest {
     void publishesOnlyRequestedImagesAndReplacesLatest(final @TempDir @NotNull Path profile) throws IOException {
 
         final Report report = new Report(Map.of(), List.of(), List.of(), List.of(), List.of());
-        final SessionInfo.Snapshot marked = new SessionInfo.Snapshot(report, profile, "", List.of(), 0, false, "", false);
-        final SessionInfo.Snapshot both = new SessionInfo.Snapshot(report, profile, "", List.of(), 0, false, "", true);
+        final SessionInfo.Snapshot marked = new SessionInfo.Snapshot(report, profile, ReportPrivacy.filter(profile, "", List.of()), 0, "", false);
+        final SessionInfo.Snapshot both = new SessionInfo.Snapshot(report, profile, ReportPrivacy.filter(profile, "", List.of()), 0, "", true);
         final Path latest = profile.resolve("pinpoint/latest.txt");
 
         try (final NativeImage large = new NativeImage(800, 1600, true); final NativeImage small = new NativeImage(64, 32, true)) {
