@@ -46,6 +46,9 @@ record Note(@NotNull Target target, @NotNull String tool, int x, int y, int endX
         details.put("label", target.label());
         details.put("bounds", target.x() + "," + target.y() + "," + target.width() + "," + target.height());
         details.put("tool", tool);
+        if (tool.equals("box") || tool.equals("arrow")) {
+            details.put("bounds", Math.min(x, endX) + "," + Math.min(y, endY) + "," + (Math.abs(endX - x) + 1) + "," + (Math.abs(endY - y) + 1));
+        }
         details.put("start", x + "," + y);
         details.put("end", endX + "," + endY);
         details.put("viewport", width + "x" + height);
