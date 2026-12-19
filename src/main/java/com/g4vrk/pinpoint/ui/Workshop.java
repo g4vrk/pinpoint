@@ -5,6 +5,7 @@ import com.g4vrk.pinpoint.report.Capture;
 import com.g4vrk.pinpoint.report.Entry;
 import com.g4vrk.pinpoint.report.Packet;
 import com.g4vrk.pinpoint.report.SessionInfo;
+import com.g4vrk.pinpoint.target.GuiCapture;
 import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -90,6 +91,7 @@ public final class Workshop extends Screen {
     protected void init() {
 
         markers.cancel();
+        controls.invalidate();
         final String value = input == null ? "" : input.getValue();
         input = MultiLineEditBox.builder().setShowBackground(false).setShowDecorations(false).setTextColor(Canvas.TEXT).setCursorColor(Canvas.GOLD).setTextShadow(false).setPlaceholder(Component.translatable("pinpoint.placeholder")).build(font, 162, 50, Component.translatable("pinpoint.comment"));
         input.setCharacterLimit(4096);
@@ -135,6 +137,10 @@ public final class Workshop extends Screen {
         gui.nextStratum();
         final Canvas canvas = new Canvas(gui, font, x, y);
         if (capture != null) {
+            if (!GuiCapture.capturing()) {
+                status(canvas, Canvas.tr("exporting"));
+                return;
+            }
             if (capture.marked()) {
                 markers.draw(canvas, false);
             }
@@ -146,10 +152,16 @@ public final class Workshop extends Screen {
         gui.nextStratum();
         controls.draw(canvas, delta);
         if (until > System.nanoTime()) {
-            final int w = font.width(notice) + 20;
-            canvas.round((width - w) / 2, height - 31, w, 21, 6, Canvas.INK);
-            canvas.label(notice, (width - w) / 2 + 10, height - 24, Canvas.TEXT);
+            status(canvas, notice);
         }
+
+    }
+
+    private void status(final @NotNull Canvas canvas, final @NotNull String text) {
+
+        final int w = Math.min(width - 8, font.width(text) + 20);
+        canvas.round((width - w) / 2, height - 31, w, 21, 6, Canvas.INK);
+        canvas.clipped(text, (width - w) / 2 + 10, height - 24, w - 20, Canvas.TEXT);
 
     }
 
@@ -282,7 +294,7 @@ public final class Workshop extends Screen {
 
     }
 
-    private boolean shortcutsEnabled() {
+    boolean shortcutsEnabled() {
 
         return !page.equals("edit") && !page.equals("settings");
 

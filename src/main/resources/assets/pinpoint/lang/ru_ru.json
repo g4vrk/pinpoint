@@ -13,6 +13,7 @@
     "pinpoint.list": "Пометки",
     "pinpoint.settings": "Настройки",
     "pinpoint.send": "Экспорт · Ctrl + Enter",
+    "pinpoint.exporting": "Идёт экспорт отчёта…",
     "pinpoint.close": "Выйти · Esc",
     "pinpoint.bug": "Баг",
     "pinpoint.change": "Правка",

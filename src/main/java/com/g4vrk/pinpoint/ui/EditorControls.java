@@ -77,11 +77,11 @@ final class EditorControls {
             }
         }
         if (!tip.isEmpty()) {
-            final int w = c.font().width(tip) + 14;
+            final int w = Math.min(view.width - 6, c.font().width(tip) + 14);
             final int tx = Math.clamp(c.mx() - w / 2, 3, view.width - w - 3);
             final int ty = view.dockBelow ? view.height - 57 : 40;
             c.round(tx, ty, w, 17, 5, INK);
-            c.label(tip, tx + 7, ty + 5, TEXT);
+            c.clipped(tip, tx + 7, ty + 5, w - 14, TEXT);
         }
 
     }
@@ -104,7 +104,7 @@ final class EditorControls {
             final boolean hot = c.over(pos, y + 3, step, 24);
             if (hot) {
                 tip = tr(id);
-                if (id.equals("clear") && !view.clearBinding.isUnbound()) {
+                if (id.equals("clear") && view.shortcutsEnabled() && !view.clearBinding.isUnbound()) {
                     tip += " · " + view.clearBinding.getTranslatedKeyMessage().getString();
                 }
             }
@@ -163,7 +163,7 @@ final class EditorControls {
     private void editor(final @NotNull Canvas c, final int x, final int y, final float delta) {
 
         final Note note = view.session.draft();
-        header(c, x, y, 180, "#" + (view.session.editing() + 1) + "  " + note.target().label());
+        header(c, x, y, 180, "#" + (view.session.editing() + 1) + "  " + label(note));
         for (int i = 0; i < Note.TYPES.length; i++) {
             final String type = Note.TYPES[i];
             button(c, x + 9 + i * 43, y + 33, 41, tr(type), view.kind.equals(type), () -> view.kind = type);
@@ -215,8 +215,7 @@ final class EditorControls {
                 c.round(x + 5, top, WIDTH - 10, 31, 5, 0xff39231b);
             }
             c.badge(i + 1, x + 20, top + 15, note.color(), false, note.created());
-            final String label = note.previousView() ? tr("previousView") : note.target().label();
-            c.clipped(tr(note.type()) + " · " + label, x + 37, top + 5, 139, note.color());
+            c.clipped(tr(note.type()) + " · " + label(note), x + 37, top + 5, 139, note.color());
             c.clipped(note.text().lines().findFirst().orElse(""), x + 37, top + 17, 139, TEXT);
             hits.add(new Hit(x + 5, top, WIDTH - 10, 31, () -> view.edit(note, index)));
         }
@@ -224,6 +223,12 @@ final class EditorControls {
             final int top = y + 32 + view.offset * (rows * 32 - 16) / (count - rows);
             c.round(x + WIDTH - 6, top, 2, 16, 1, GOLD);
         }
+
+    }
+
+    private static @NotNull String label(final @NotNull Note note) {
+
+        return note.previousView() ? tr("previousView") : note.target().label();
 
     }
 
