@@ -21,6 +21,7 @@ final class MarkerLayer {
     private final Workshop view;
     private int startX;
     private int startY;
+    private long revision;
     private boolean dragging;
 
     MarkerLayer(final @NotNull Workshop view) {
@@ -31,6 +32,9 @@ final class MarkerLayer {
 
     void draw(final @NotNull Canvas c, final boolean interactive) {
 
+        if (dragging && changedView()) {
+            cancel();
+        }
         final List<Note> notes = view.notes;
         for (int i = 0; i < notes.size(); i++) {
             if (view.page.equals("edit") && view.editing == i) {
@@ -170,20 +174,37 @@ final class MarkerLayer {
         }
         startX = x;
         startY = y;
+        revision = WorldView.revision();
         dragging = true;
+
+    }
+
+    boolean cancel() {
+
+        final boolean active = dragging;
+        dragging = false;
+        return active;
+
+    }
+
+    private boolean changedView() {
+
+        return view.original == null && revision != WorldView.revision();
 
     }
 
     void release(final int x, final int y) {
 
-        if (!dragging) {
+        if (!cancel() || changedView()) {
             return;
         }
-        dragging = false;
         final boolean drag = Math.hypot(x - startX, y - startY) > 4;
-        final String tool = drag ? view.tool.equals("arrow") ? "arrow" : "box" : view.tool.equals("pin") ? "pin" : "comment";
+        if (!drag && (view.tool.equals("box") || view.tool.equals("arrow"))) {
+            return;
+        }
+        final String tool = drag ? view.tool.equals("arrow") ? "arrow" : "box" : view.tool;
         final Target target = tool.equals("pin") ? pick(view.original, startX, startY, true) : point(view.original, startX, startY);
-        final Note note = new Note(target, tool, startX, startY, x, y, view.width, view.height, Note.TYPES[0], Canvas.HOT, "", System.nanoTime());
+        final Note note = new Note(target, tool, startX, startY, x, y, view.width, view.height, Note.TYPES[0], Canvas.HOT, "", System.nanoTime(), revision);
         view.edit(note, view.notes.size());
 
     }

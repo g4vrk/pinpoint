@@ -4,6 +4,7 @@ import com.g4vrk.pinpoint.report.Entry;
 import com.g4vrk.pinpoint.target.Point;
 import com.g4vrk.pinpoint.target.Target;
 import com.g4vrk.pinpoint.target.TargetPicker;
+import com.g4vrk.pinpoint.target.WorldView;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +28,8 @@ record Note(
         @NotNull String type,
         int color,
         @NotNull String text,
-        long created
+        long created,
+        long revision
 ) {
 
     static final String[] TYPES = {"bug", "change", "question", "idea"};
@@ -35,7 +37,13 @@ record Note(
 
     @NotNull Note edited(final @NotNull String kind, final int tint, final @NotNull String comment) {
 
-        return new Note(target, tool, x, y, endX, endY, width, height, kind, tint, comment, System.nanoTime());
+        return new Note(target, tool, x, y, endX, endY, width, height, kind, tint, comment, System.nanoTime(), revision);
+
+    }
+
+    boolean previousView() {
+
+        return target.world() == null && target.kind().equals("point") && !target.details().containsKey("screen") && revision != WorldView.revision();
 
     }
 
@@ -45,7 +53,7 @@ record Note(
             return screen == null ? TargetPicker.project(target) : null;
         }
         final String owner = target.details().getOrDefault("screen", "");
-        if (!owner.equals(screen == null ? "" : screen.getClass().getName())) {
+        if (previousView() || !owner.equals(screen == null ? "" : screen.getClass().getName())) {
             return null;
         }
         if (screen != null && !screen.getTitle().getString().equals(target.details().get("title"))) {
@@ -74,6 +82,9 @@ record Note(
         details.put("start", x + "," + y);
         details.put("end", endX + "," + endY);
         details.put("viewport", width + "x" + height);
+        if (previousView()) {
+            details.put("visibility", "previous view");
+        }
         if (target.world() != null) {
             details.put("anchor", target.world().toString());
             details.put("dimension", target.dimension());

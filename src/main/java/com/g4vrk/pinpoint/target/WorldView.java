@@ -32,6 +32,7 @@ public final class WorldView {
     private static final Matrix4f clip = new Matrix4f();
     private static final Matrix4f projection = new Matrix4f();
     private static final PoseStack effects = new PoseStack();
+    private static final CameraRevision VIEW = new CameraRevision();
     private static boolean adjusted;
     private static boolean ready;
     private static Vec3 camera = Vec3.ZERO;
@@ -47,13 +48,15 @@ public final class WorldView {
 
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
 
-            if (level.get() != context.level()) {
+            final CameraRenderState state = context.levelState().cameraRenderState;
+            final boolean changedLevel = level.get() != context.level();
+            VIEW.update(state, changedLevel);
+            if (changedLevel) {
                 level = new WeakReference<>(context.level());
                 ready = false;
                 adjusted = false;
             }
 
-            final CameraRenderState state = context.levelState().cameraRenderState;
             if (state.initialized && context.gameRenderer() instanceof Effects renderer) {
                 prepare(renderer, state, context.gameRenderer().gameRenderState().optionsRenderState, context.levelState().playerRenderState);
             }
@@ -68,6 +71,15 @@ public final class WorldView {
             adjusted = false;
 
         });
+
+    }
+
+    /**
+     * Identifies the current camera view even while the editor is closed.
+     */
+    public static long revision() {
+
+        return VIEW.value();
 
     }
 

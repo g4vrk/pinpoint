@@ -203,7 +203,8 @@ final class EditorControls {
                 c.round(x + 5, top, WIDTH - 10, 31, 5, 0xff39231b);
             }
             c.badge(i + 1, x + 20, top + 15, note.color(), false, note.created());
-            c.clipped(tr(note.type()) + " · " + note.target().label(), x + 37, top + 5, 139, note.color());
+            final String label = note.previousView() ? tr("previousView") : note.target().label();
+            c.clipped(tr(note.type()) + " · " + label, x + 37, top + 5, 139, note.color());
             c.clipped(note.text().lines().findFirst().orElse(""), x + 37, top + 17, 139, TEXT);
             hits.add(new Hit(x + 5, top, WIDTH - 10, 31, () -> view.edit(note, index)));
         }
