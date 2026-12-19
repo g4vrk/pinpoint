@@ -87,11 +87,27 @@ public final class Capture {
         CompletableFuture.runAsync(() -> {
             try (image; clean) {
                 final Packet result = Packet.write(data, clean, image);
-                client.execute(() -> complete.accept(result));
+                client.execute(() -> finish(result));
             } catch (final IOException | RuntimeException ignored) {
-                client.execute(failure);
+                client.execute(() -> finish(null));
             }
         });
+
+    }
+
+    /**
+     * Dispatches on the client thread. A closed editor no longer owns the shared notes.
+     */
+    void finish(final @Nullable Packet result) {
+
+        if (cancelled) {
+            return;
+        }
+        if (result == null) {
+            failure.run();
+        } else {
+            complete.accept(result);
+        }
 
     }
 
