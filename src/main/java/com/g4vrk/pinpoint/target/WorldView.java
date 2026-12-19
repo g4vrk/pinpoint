@@ -10,6 +10,10 @@ import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -121,12 +125,22 @@ public final class WorldView {
 
     static @Nullable Point project(final @NotNull Minecraft client, final @NotNull Target target) {
 
-        final Vec3 world = target.world();
-        if (world == null || !available(client.level) || !target.dimension().equals(client.level.dimension().identifier().toString())) {
+        final ClientLevel current = client.level;
+        if (!available(current) || !target.dimension().equals(current.dimension().identifier().toString())) {
             return null;
         }
 
-        return project(world);
+        final Vec3 world = target.tracking() == null ? target.world() : target.tracking().resolve(current, partialTick);
+        if (world == null || world.distanceToSqr(camera) > depth * depth) {
+            return null;
+        }
+        final Point point = project(world);
+        final Entity viewer = client.getCameraEntity();
+        if (point == null || viewer == null) {
+            return null;
+        }
+        final BlockHitResult hit = current.clip(new ClipContext(camera, world, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, viewer));
+        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(world) < 1.0E-6 ? point : null;
 
     }
 
@@ -135,16 +149,23 @@ public final class WorldView {
      */
     public static @Nullable Point project(final @NotNull Vec3 world) {
 
-        final Minecraft client = Minecraft.getInstance();
-        final Vec3 offset = world.subtract(camera);
-        final Vector4f point = clip.transform(new Vector4f((float) offset.x, (float) offset.y, (float) offset.z, 1.0F));
+        final Window window = Minecraft.getInstance().getWindow();
+        return project(world.subtract(camera), clip, window.getGuiScaledWidth(), window.getGuiScaledHeight());
+
+    }
+
+    static @Nullable Point project(
+            final @NotNull Vec3 offset,
+            final @NotNull Matrix4f transform,
+            final int width,
+            final int height
+    ) {
+
+        final Vector4f point = transform.transform(new Vector4f((float) offset.x, (float) offset.y, (float) offset.z, 1.0F));
         if (!point.isFinite() || point.w <= 0.0F || Math.abs(point.x) > point.w || Math.abs(point.y) > point.w) {
             return null;
         }
 
-        final Window window = client.getWindow();
-        final int width = window.getGuiScaledWidth();
-        final int height = window.getGuiScaledHeight();
         final int x = (int) ((1.0 + point.x / point.w) * width * 0.5);
         final int y = (int) ((1.0 - point.y / point.w) * height * 0.5);
         return new Point(Math.min(width - 1, x), Math.min(height - 1, y), offset.length());

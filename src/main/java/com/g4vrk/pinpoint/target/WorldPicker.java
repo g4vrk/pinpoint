@@ -28,6 +28,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Intersects the rendered camera ray with block outlines and interpolated entity bounds.
@@ -98,7 +99,8 @@ final class WorldPicker {
 
         if (selected != null) {
             describeEntity(selected, details);
-            return new Target("entity", selected.getName().getString(), x, y, 1, 1, details, position, dimension);
+            final WorldAnchor anchor = follow(selected.getUUID(), position.subtract(selected.getPosition(ray.tick())));
+            return new Target("entity", selected.getName().getString(), x, y, 1, 1, details, position, dimension, null, anchor);
         }
 
         final BlockState state = level.getBlockState(pos);
@@ -115,7 +117,27 @@ final class WorldPicker {
             }
         }
 
-        return new Target("block", state.getBlock().getName().getString(), x, y, 1, 1, details, position, dimension);
+        final WorldAnchor anchor = (current, tick) -> current.isLoaded(pos) && current.getBlockState(pos).is(state.getBlock()) ? end : null;
+        return new Target("block", state.getBlock().getName().getString(), x, y, 1, 1, details, position, dimension, null, anchor);
+
+    }
+
+    private static @NotNull WorldAnchor follow(final @NotNull UUID id, final @NotNull Vec3 offset) {
+
+        return (level, tick) -> {
+            final Entity entity = level.getEntity(id);
+            if (entity == null || !selectable(entity) || !entity.isAlive()) {
+                return null;
+            }
+            final Minecraft client = Minecraft.getInstance();
+            if (entity == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) {
+                return null;
+            }
+            if (!display(entity) && client.player != null && entity.isInvisibleTo(client.player)) {
+                return null;
+            }
+            return entity.getPosition(tick).add(offset);
+        };
 
     }
 

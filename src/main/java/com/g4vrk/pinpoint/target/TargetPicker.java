@@ -96,7 +96,7 @@ public final class TargetPicker {
     }
 
     /**
-     * Projects a fixed world pin without testing depth. Returns null outside the view or dimension.
+     * Resolves a world pin in the current frame. Missing or obscured targets have no badge.
      */
     public static @Nullable Point project(final @NotNull Target target) {
 

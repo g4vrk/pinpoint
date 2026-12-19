@@ -8,8 +8,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * Immutable annotation snapshot. GUI bounds start at the top left.
- * World hits retain their position even if the object later disappears.
+ * Keeps the original hit for reports and optional live tracking for the editor.
+ * Tracking data stays out of the exported details.
  */
 public record Target(
         @NotNull String kind,
@@ -21,8 +21,26 @@ public record Target(
         @NotNull Map<String, String> details,
         @Nullable Vec3 world,
         @NotNull String dimension,
-        @Nullable AABB volume
+        @Nullable AABB volume,
+        @Nullable WorldAnchor tracking
 ) {
+
+    public Target(
+            final @NotNull String kind,
+            final @NotNull String label,
+            final int x,
+            final int y,
+            final int width,
+            final int height,
+            final @NotNull Map<String, String> details,
+            final @Nullable Vec3 world,
+            final @NotNull String dimension,
+            final @Nullable AABB volume
+    ) {
+
+        this(kind, label, x, y, width, height, details, world, dimension, volume, null);
+
+    }
 
     public Target(
             final @NotNull String kind,
