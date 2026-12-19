@@ -21,7 +21,7 @@ final class EditorControls {
 
     static final int WIDTH = 190;
     static final int TOP = 45;
-    static final List<String> TOOLS = List.of("pin", "box", "arrow", "comment", "list", "settings", "send", "close");
+    static final List<String> TOOLS = List.of("pin", "box", "arrow", "comment", "list", "clear", "settings", "send", "close");
     private final List<Hit> hits = new ArrayList<>();
     private final Workshop view;
     private String tip = "";
@@ -55,10 +55,16 @@ final class EditorControls {
 
     }
 
-    void draw(final @NotNull Canvas c, final float delta) {
+    void invalidate() {
 
         hits.clear();
         tip = "";
+
+    }
+
+    void draw(final @NotNull Canvas c, final float delta) {
+
+        invalidate();
         toolbar(c);
         final int x = view.width - WIDTH - 8 + view.slide();
         final int y = TOP;
@@ -98,12 +104,15 @@ final class EditorControls {
             final boolean hot = c.over(pos, y + 3, step, 24);
             if (hot) {
                 tip = tr(id);
+                if (id.equals("clear") && !view.clearBinding.isUnbound()) {
+                    tip += " · " + view.clearBinding.getTranslatedKeyMessage().getString();
+                }
             }
             final boolean send = id.equals("send");
             if (selected || hot || send) {
                 c.round(pos + 1, y + 4, step - 2, 22, 6, send ? hot ? GOLD : HOT : selected ? 0xff622610 : 0xff39231b);
             }
-            c.icon(id, pos + (step - 14) / 2, y + 8, 14, send ? INK : selected ? GOLD : TEXT);
+            c.icon(id.equals("clear") ? "trash" : id, pos + (step - 14) / 2, y + 8, 14, send ? INK : selected ? GOLD : TEXT);
             hits.add(new Hit(pos, y + 3, step, 24, () -> view.action(id)));
             pos += step;
         }
@@ -153,8 +162,8 @@ final class EditorControls {
 
     private void editor(final @NotNull Canvas c, final int x, final int y, final float delta) {
 
-        final Note note = view.draft;
-        header(c, x, y, 180, "#" + (view.editing + 1) + "  " + note.target().label());
+        final Note note = view.session.draft();
+        header(c, x, y, 180, "#" + (view.session.editing() + 1) + "  " + note.target().label());
         for (int i = 0; i < Note.TYPES.length; i++) {
             final String type = Note.TYPES[i];
             button(c, x + 9 + i * 43, y + 33, 41, tr(type), view.kind.equals(type), () -> view.kind = type);
@@ -174,7 +183,7 @@ final class EditorControls {
             hits.add(new Hit(left, y + 123, 15, 15, () -> view.tint = color));
         }
         c.label("Shift + Enter", x + 109, y + 127, MUTED);
-        if (view.editing < view.notes.size()) {
+        if (view.session.editing() < view.notes.size()) {
             c.icon("trash", x + 13, y + 151, 14, HOT);
             hits.add(new Hit(x + 8, y + 146, 26, 24, view::delete));
         }
@@ -188,18 +197,21 @@ final class EditorControls {
         final int count = view.notes.size();
         final int rows = view.rows();
         view.offset = Math.clamp(view.offset, 0, Math.max(0, count - rows));
-        header(c, x, y, 40 + Math.max(1, Math.min(count, rows)) * 32, tr("list"));
+        final int bottom = 32 + Math.max(1, Math.min(count, rows)) * 32;
+        header(c, x, y, bottom + (count == 0 ? 8 : 32), tr("list"));
         final int counter = x + 18 + c.font().width(tr("list"));
         c.round(counter, y + 7, 22, 15, 6, 0xff522310);
         c.label(Integer.toString(count), counter + 11 - c.font().width(Integer.toString(count)) / 2, y + 11, GOLD);
         if (count == 0) {
             c.label(tr("empty"), x + 12, y + 42, MUTED);
+        } else {
+            button(c, x + 9, y + bottom + 5, 172, tr("clear"), false, view::clearAll);
         }
         for (int i = view.offset; i < Math.min(count, view.offset + rows); i++) {
             final int index = i;
             final int top = y + 32 + (i - view.offset) * 32;
             final Note note = view.notes.get(i);
-            if (index == view.editing || c.over(x + 5, top, WIDTH - 10, 31)) {
+            if (c.over(x + 5, top, WIDTH - 10, 31)) {
                 c.round(x + 5, top, WIDTH - 10, 31, 5, 0xff39231b);
             }
             c.badge(i + 1, x + 20, top + 15, note.color(), false, note.created());

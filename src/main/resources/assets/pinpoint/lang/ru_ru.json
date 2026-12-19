@@ -1,6 +1,10 @@
 {
     "key.category.pinpoint.tools": "Pinpoint",
     "key.pinpoint.annotate": "Добавить пометку",
+    "key.pinpoint.clear": "Очистить все пометки",
+    "pinpoint.clear": "Очистить все",
+    "pinpoint.cleared": "Пометки очищены",
+    "pinpoint.undone": "Последняя пометка удалена",
     "pinpoint.pin": "Пин · 1",
     "pinpoint.box": "Экранная рамка · 2",
     "pinpoint.arrow": "Экранная стрелка · 3",

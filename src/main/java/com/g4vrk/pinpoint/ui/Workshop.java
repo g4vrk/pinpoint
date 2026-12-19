@@ -7,6 +7,7 @@ import com.g4vrk.pinpoint.report.Packet;
 import com.g4vrk.pinpoint.report.SessionInfo;
 import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
@@ -29,8 +30,11 @@ import java.util.List;
  */
 public final class Workshop extends Screen {
 
+    public static final String CLEAR_KEY = "key.pinpoint.clear";
     private static final List<Note> SESSION = new ArrayList<>();
+    final KeyMapping clearBinding = KeyMapping.get(CLEAR_KEY);
     final List<Note> notes = SESSION;
+    final NoteSession session = new NoteSession(notes);
     final EditorControls controls = new EditorControls(this);
     final @Nullable Screen original;
     final ExportSettings config;
@@ -40,14 +44,13 @@ public final class Workshop extends Screen {
     private long opened;
     private String notice = "";
     private long until;
+    private boolean undoHeld;
     boolean dockBelow;
     String page = "";
     String tool = "pin";
     String kind = "bug";
     int tint = Canvas.HOT;
-    int editing = -1;
     int offset;
-    Note draft;
     Packet packet;
     MultiLineEditBox input;
     EditBox url;
@@ -65,6 +68,17 @@ public final class Workshop extends Screen {
 
     }
 
+    /**
+     * Clears saved notes from gameplay without discarding the chat privacy context.
+     */
+    public static boolean clearNotes() {
+
+        final boolean hadNotes = !SESSION.isEmpty();
+        SESSION.clear();
+        return hadNotes;
+
+    }
+
     public static void reset() {
 
         SESSION.clear();
@@ -75,6 +89,7 @@ public final class Workshop extends Screen {
     @Override
     protected void init() {
 
+        markers.cancel();
         final String value = input == null ? "" : input.getValue();
         input = MultiLineEditBox.builder().setShowBackground(false).setShowDecorations(false).setTextColor(Canvas.TEXT).setCursorColor(Canvas.GOLD).setTextShadow(false).setPlaceholder(Component.translatable("pinpoint.placeholder")).build(font, 162, 50, Component.translatable("pinpoint.comment"));
         input.setCharacterLimit(4096);
@@ -141,7 +156,14 @@ public final class Workshop extends Screen {
     @Override
     public boolean mouseClicked(final @NotNull MouseButtonEvent event, final boolean twice) {
 
-        if (capture != null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+        if (capture != null) {
+            return true;
+        }
+        if (shortcutsEnabled() && clearBinding.matchesMouse(event)) {
+            clearAll();
+            return true;
+        }
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return true;
         }
         if (page.equals("edit") && input.isMouseOver(event.x(), event.y())) {
@@ -205,9 +227,10 @@ public final class Workshop extends Screen {
     @Override
     public boolean keyPressed(final @NotNull KeyEvent event) {
 
-        if (event.key() == InputConstants.KEY_TAB && page.isEmpty() && capture == null) {
-            dockBelow = !dockBelow;
-        } else if (event.key() == InputConstants.KEY_ESCAPE) {
+        if (event.key() == InputConstants.KEY_ESCAPE) {
+            if (markers.cancel()) {
+                return true;
+            }
             if (page.isEmpty()) {
                 onClose();
             } else {
@@ -218,11 +241,25 @@ public final class Workshop extends Screen {
             if (page.equals("edit")) {
                 if (enter && !event.hasShiftDown()) {
                     save();
+                    if (event.hasControlDown()) {
+                        send();
+                    }
                 } else {
                     input.keyPressed(event);
                 }
             } else if (page.equals("settings")) {
                 url.keyPressed(event);
+            } else if (event.hasControlDown() && event.key() == InputConstants.KEY_Z) {
+                if (!undoHeld) {
+                    undoHeld = true;
+                    markers.cancel();
+                    notifyUser(session.undo() ? "undone" : "empty");
+                    controls.invalidate();
+                }
+            } else if (clearBinding.matches(event)) {
+                clearAll();
+            } else if (event.key() == InputConstants.KEY_TAB && page.isEmpty()) {
+                dockBelow = !dockBelow;
             } else if (enter && event.hasControlDown()) {
                 send();
             } else if (page.equals("result") && event.key() == InputConstants.KEY_C && event.hasControlDown() && event.hasShiftDown()) {
@@ -232,6 +269,22 @@ public final class Workshop extends Screen {
             }
         }
         return true;
+
+    }
+
+    @Override
+    public boolean keyReleased(final @NotNull KeyEvent event) {
+
+        if (event.key() == InputConstants.KEY_Z) {
+            undoHeld = false;
+        }
+        return true;
+
+    }
+
+    private boolean shortcutsEnabled() {
+
+        return !page.equals("edit") && !page.equals("settings");
 
     }
 
@@ -250,7 +303,6 @@ public final class Workshop extends Screen {
     @Override
     public void onClose() {
 
-        removed();
         close.run();
 
     }
@@ -258,6 +310,12 @@ public final class Workshop extends Screen {
     @Override
     public void removed() {
 
+        markers.cancel();
+        session.cancel();
+        undoHeld = false;
+        if (page.equals("edit")) {
+            page = "";
+        }
         input.setFocused(false);
         url.setFocused(false);
         if (capture != null) {
@@ -272,7 +330,7 @@ public final class Workshop extends Screen {
 
     int rows() {
 
-        return Math.max(1, (height - EditorControls.TOP - 48) / 32);
+        return Math.max(1, (height - EditorControls.TOP - 72) / 32);
 
     }
 
@@ -285,6 +343,11 @@ public final class Workshop extends Screen {
 
     private void show(final @NotNull String next) {
 
+        markers.cancel();
+        controls.invalidate();
+        if (!next.equals("edit")) {
+            session.cancel();
+        }
         if (!next.isEmpty()) {
             dockBelow = false;
         }
@@ -310,6 +373,10 @@ public final class Workshop extends Screen {
             onClose();
             return;
         }
+        if (id.equals("clear")) {
+            clearAll();
+            return;
+        }
         if (page.equals("edit")) {
             save();
         } else if (page.equals("settings")) {
@@ -331,10 +398,9 @@ public final class Workshop extends Screen {
 
     void edit(final @NotNull Note note, final int index) {
 
-        draft = note;
+        session.edit(note, index);
         kind = note.type();
         tint = note.color();
-        editing = index;
         input.setValue(note.text());
         show("edit");
 
@@ -342,21 +408,27 @@ public final class Workshop extends Screen {
 
     void save() {
 
-        final Note note = draft.edited(kind, tint, input.getValue());
-        if (editing == notes.size()) {
-            notes.add(note);
-        } else {
-            notes.set(editing, note);
-        }
+        session.save(kind, tint, input.getValue());
         show("");
 
     }
 
     void delete() {
 
-        notes.remove(editing);
-        editing = -1;
+        session.delete();
         show("list");
+
+    }
+
+    void clearAll() {
+
+        if (page.equals("settings")) {
+            back();
+        }
+        session.clear();
+        offset = 0;
+        show("");
+        notifyUser("cleared");
 
     }
 
@@ -383,6 +455,8 @@ public final class Workshop extends Screen {
         show("");
         capture = new Capture(SessionInfo.capture(minecraft, config, entries), result -> {
             capture = null;
+            session.clear();
+            offset = 0;
             packet = result;
             show("result");
         }, () -> {

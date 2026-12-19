@@ -13,7 +13,11 @@ Use **Minecraft Java 26.3**, **Java 25** and [Fabric Loader](https://fabricmc.ne
 1. Press **K** in a world or menu. Use **Alt+K** when a text field has focus. Rebind the key in Controls.
 2. Choose **1** pin, **2** frame, **3** arrow or **4** comment. Click a target or drag a shape. **Tab** moves the toolbar.
 3. Type a note. **Enter** saves it and **Shift+Enter** starts a new line. Click a pin to edit it.
-4. Press **Ctrl+Enter** to export. **Send to agent** or **Ctrl+Shift+C** copies `/pinpoint <packet folder>` to the clipboard. Paste it into your agent when ready.
+4. Press **Ctrl+Enter** to save the current draft and export. **Send to agent** or **Ctrl+Shift+C** copies `/pinpoint <packet folder>` to the clipboard. Paste it into your agent when ready.
+
+**Esc** cancels a drag or draft first. **Ctrl+Z** removes the last added note from the canvas or list. To start over, use the toolbar trash icon, **Notes → Clear all** or **Delete**. The clear key also works in gameplay. Rebind it under **Controls → Pinpoint**. Note shortcuts leave text fields alone.
+
+After a successful local save, Pinpoint clears all notes, even if the optional upload fails. A failed save keeps them for another attempt.
 
 Each export creates `pinpoint/<timestamp>/` with `report.json`, `index.md`, `report.md` and `screenshot.png`. The profile’s `pinpoint/latest.txt` points to the newest completed packet.
 

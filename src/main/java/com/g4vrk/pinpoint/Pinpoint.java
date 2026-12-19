@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,9 +37,15 @@ public final class Pinpoint implements ClientModInitializer {
 
         final KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pinpoint", "tools"));
         binding = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pinpoint.annotate", InputConstants.KEY_K, category));
+        final KeyMapping clear = KeyMappingHelper.registerKeyMapping(new KeyMapping(Workshop.CLEAR_KEY, InputConstants.KEY_DELETE, category));
         TargetPicker.init();
         SessionInfo.init();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (clear.consumeClick()) {
+                if (client.gui.screen() == null && client.gui.overlay() == null && client.level != null && Workshop.clearNotes()) {
+                    client.gui.hud.setOverlayMessage(Component.translatable("pinpoint.cleared"), false);
+                }
+            }
             while (binding.consumeClick()) {
                 if (client.gui.screen() == null && client.gui.overlay() == null && client.level != null) {
                     client.gui.setScreen(new Workshop(null, preferences, () -> client.gui.setScreen(null)));
@@ -82,7 +89,7 @@ public final class Pinpoint implements ClientModInitializer {
             return true;
         });
         ScreenKeyboardEvents.allowCharType(screen).register((owner, event) -> layer == null || !layer.charTyped(event));
-        ScreenKeyboardEvents.allowKeyRelease(screen).register((owner, event) -> layer == null);
+        ScreenKeyboardEvents.allowKeyRelease(screen).register((owner, event) -> layer == null || !layer.keyReleased(event));
         ScreenMouseEvents.allowMouseClick(screen).register((owner, event) -> layer == null || !layer.mouseClicked(event, false));
         ScreenMouseEvents.allowMouseRelease(screen).register((owner, event) -> layer == null || !layer.mouseReleased(event));
         ScreenMouseEvents.allowMouseDrag(screen).register((owner, event, dx, dy) -> layer == null || !layer.mouseDragged(event, dx, dy));

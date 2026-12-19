@@ -1,6 +1,10 @@
 {
     "key.category.pinpoint.tools": "Pinpoint",
     "key.pinpoint.annotate": "Annotate",
+    "key.pinpoint.clear": "Clear all notes",
+    "pinpoint.clear": "Clear all",
+    "pinpoint.cleared": "Notes cleared",
+    "pinpoint.undone": "Last note removed",
     "pinpoint.pin": "Pin · 1",
     "pinpoint.box": "Screen frame · 2",
     "pinpoint.arrow": "Screen arrow · 3",

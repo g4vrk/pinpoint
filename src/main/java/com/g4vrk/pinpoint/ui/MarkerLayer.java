@@ -32,22 +32,22 @@ final class MarkerLayer {
 
     void draw(final @NotNull Canvas c, final boolean interactive) {
 
-        if (dragging && changedView()) {
+        if (dragging && changedView() && dragged(c.mx(), c.my())) {
             cancel();
         }
         final List<Note> notes = view.notes;
         for (int i = 0; i < notes.size(); i++) {
-            if (view.page.equals("edit") && view.editing == i) {
+            if (view.session.editing() == i) {
                 continue;
             }
-            paint(c, notes.get(i), i, interactive && i == view.editing);
+            paint(c, notes.get(i), i, false);
         }
         if (!interactive) {
             return;
         }
         if (view.page.equals("edit")) {
-            paint(c, view.draft, view.editing, true);
-        } else if (dragging) {
+            paint(c, view.session.draft(), view.session.editing(), true);
+        } else if (dragging && dragged(c.mx(), c.my())) {
             shape(c, view.tool, startX, startY, c.mx(), c.my(), Canvas.HOT);
         } else if (view.page.isEmpty() && !view.controls.inside(c.mx(), c.my())) {
             hover(c);
@@ -193,18 +193,27 @@ final class MarkerLayer {
 
     }
 
+    private boolean dragged(final int x, final int y) {
+
+        return Math.hypot(x - startX, y - startY) > 4;
+
+    }
+
     void release(final int x, final int y) {
 
-        if (!cancel() || changedView()) {
+        if (!cancel()) {
             return;
         }
-        final boolean drag = Math.hypot(x - startX, y - startY) > 4;
+        final boolean drag = dragged(x, y);
+        if (drag && changedView()) {
+            return;
+        }
         if (!drag && (view.tool.equals("box") || view.tool.equals("arrow"))) {
             return;
         }
         final String tool = drag ? view.tool.equals("arrow") ? "arrow" : "box" : view.tool;
         final Target target = tool.equals("pin") ? pick(view.original, startX, startY, true) : point(view.original, startX, startY);
-        final Note note = new Note(target, tool, startX, startY, x, y, view.width, view.height, Note.TYPES[0], Canvas.HOT, "", System.nanoTime(), revision);
+        final Note note = new Note(target, tool, startX, startY, x, y, view.width, view.height, Note.TYPES[0], Canvas.HOT, "", System.nanoTime(), WorldView.revision());
         view.edit(note, view.notes.size());
 
     }
