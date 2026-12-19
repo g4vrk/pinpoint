@@ -126,14 +126,11 @@ final class WorldPicker {
 
         return (level, tick) -> {
             final Entity entity = level.getEntity(id);
-            if (entity == null || !selectable(entity) || !entity.isAlive()) {
+            if (entity == null || !selectable(entity)) {
                 return null;
             }
             final Minecraft client = Minecraft.getInstance();
             if (entity == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) {
-                return null;
-            }
-            if (!display(entity) && client.player != null && entity.isInvisibleTo(client.player)) {
                 return null;
             }
             return entity.getPosition(tick).add(offset);
@@ -143,7 +140,17 @@ final class WorldPicker {
 
     private static boolean selectable(final @NotNull Entity entity) {
 
-        return !entity.isSpectator() && !entity.isRemoved() && (entity.isPickable() || entity instanceof ItemEntity || display(entity));
+        if (entity.isSpectator() || entity.isRemoved() || !entity.isAlive()) {
+            return false;
+        }
+        if (display(entity)) {
+            return true;
+        }
+        if (!entity.isPickable() && !(entity instanceof ItemEntity)) {
+            return false;
+        }
+        final Player viewer = Minecraft.getInstance().player;
+        return viewer == null || !entity.isInvisibleTo(viewer);
 
     }
 

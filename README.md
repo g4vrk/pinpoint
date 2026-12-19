@@ -25,7 +25,7 @@ Each export creates `pinpoint/<timestamp>/` with `report.json`, `index.md`, `rep
 
 World pins follow the block, entity or world position you clicked. A pin hides when its target disappears, leaves the view or is behind a solid obstruction. The report keeps the original hit coordinates.
 
-Frames, arrows, screen comments and clicks on empty sky belong to one camera view. Moving, turning, zooming or switching perspective hides those drawings so they cannot point at the wrong object. Their text stays under **Notes** as **Previous view** and is included in the report. Marks on menus and HUD elements keep their screen coordinates.
+Frames, arrows, screen comments and clicks on empty sky belong to one camera view. Pinpoint hides them when you move, turn, zoom, switch perspective or change the window’s aspect ratio. This keeps a drawing from pointing at the wrong object. Its text stays under **Notes** as **Previous view** and is included in the report. Marks on menus and HUD elements keep their screen coordinates.
 
 <details>
 <summary>Illustrated report excerpt</summary>

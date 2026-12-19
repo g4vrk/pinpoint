@@ -32,6 +32,20 @@ final class CameraRevisionTest {
     }
 
     @Test
+    void expiresWhenTheWindowAspectChangesWithoutVerticalZoom() {
+
+        camera.initialized = true;
+        camera.pos = Vec3.ZERO;
+        view.update(camera, true);
+        final long original = view.value();
+        camera.projectionMatrix.m00(0.75f);
+        view.update(camera, false);
+        view.update(camera, false);
+        assertEquals(original + 1, view.value());
+
+    }
+
+    @Test
     void expiresOnTurnsZoomPerspectiveAndWorldChanges() {
 
         camera.initialized = true;

@@ -13,7 +13,8 @@ final class CameraRevision {
     private Vec3 position = Vec3.ZERO;
     private float yaw;
     private float pitch;
-    private float zoom;
+    private float horizontalScale;
+    private float verticalScale;
     private boolean firstPerson;
     private long revision;
 
@@ -31,13 +32,16 @@ final class CameraRevision {
             }
             return;
         }
-        final float scale = state.projectionMatrix.m11();
+        final float scaleX = state.projectionMatrix.m00();
+        final float scaleY = state.projectionMatrix.m11();
         if (changedLevel || position.distanceToSqr(state.pos) > 0.0001 || Math.abs(yaw - state.yRot) > 0.1f
-                || Math.abs(pitch - state.xRot) > 0.1f || Math.abs(zoom - scale) > 0.005f || firstPerson != state.isFirstPerson) {
+                || Math.abs(pitch - state.xRot) > 0.1f || firstPerson != state.isFirstPerson
+                || Math.abs(horizontalScale - scaleX) > 0.005f || Math.abs(verticalScale - scaleY) > 0.005f) {
             position = state.pos;
             yaw = state.yRot;
             pitch = state.xRot;
-            zoom = scale;
+            horizontalScale = scaleX;
+            verticalScale = scaleY;
             firstPerson = state.isFirstPerson;
             revision++;
         }
