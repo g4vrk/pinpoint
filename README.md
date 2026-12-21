@@ -63,3 +63,11 @@ Exports stay local by default. Chat, logs, unmarked screenshots and webhook deli
 - [ ] TODO · Support Fabric 1.21.11.
 
 [MIT](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+### Client integration (experimental)
+
+On the client thread call `PinpointCapture.begin()` from `com.g4vrk.pinpoint.ui` while in a world.
+Read `capture.json()` for redacted context, crosshair fields and saved notes.
+Hide your UI for several frames, call `capture.screenshot(callback)` and close the received image after use.
+Call `capture.close()` on the client thread after readback, cancellation or screen removal to release HUD masking.
+Only one capture can be active. Other mods and world text may still be visible. No upload or note deletion occurs.

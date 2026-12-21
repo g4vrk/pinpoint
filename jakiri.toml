@@ -1,7 +1,8 @@
 # Fabric loads the client entrypoint. Mixin weaves annotated methods into Minecraft at runtime.
 [models.roots]
 entry_supertypes = ["net.fabricmc.api.ClientModInitializer"]
-entry_annotations = ["org.spongepowered.asm.mixin.Mixin"]
+# Experimental client API is called by external mods.
+entry_annotations = ["org.jetbrains.annotations.ApiStatus.Experimental", "org.spongepowered.asm.mixin.Mixin"]
 binding_annotations = [
     "org.spongepowered.asm.mixin.injection.Inject",
     "org.spongepowered.asm.mixin.injection.ModifyArg",
