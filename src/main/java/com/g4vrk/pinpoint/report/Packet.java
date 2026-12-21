@@ -38,16 +38,14 @@ public record Packet(@NotNull Path folder, @NotNull String markdown, @NotNull St
         final Path root = Files.createDirectories(data.root().resolve("pinpoint").toAbsolutePath().normalize());
         final Path dir = Files.createDirectory(root.resolve(STAMP.format(LocalDateTime.now())));
         final Report report = data.finish();
-        final String text = ReportFormat.markdown(report);
         final boolean includeClean = data.saveClean() && clean != null;
         if (includeClean) {
             clean.writeToFile(dir.resolve("clean.png"));
         }
         screenshot(marked, dir.resolve("screenshot.png"));
-        Files.writeString(dir.resolve("report.md"), text);
-        Files.writeString(dir.resolve("index.md"), ReportFormat.index(report));
-        Files.writeString(dir.resolve("report.json"), ReportFormat.json(report));
+        final String text = writeText(dir, report);
         publish(dir);
+        Draft.clear(data.root());
 
         if (data.endpoint().isEmpty()) {
             return new Packet(dir, text, "saved");
@@ -83,21 +81,41 @@ public record Packet(@NotNull Path folder, @NotNull String markdown, @NotNull St
 
     }
 
-    private static void publish(final @NotNull Path dir) throws IOException {
+    /**
+     * Writes the text outputs shared by finished packets and drafts. Returns the Markdown used for the clipboard.
+     */
+    static @NotNull String writeText(final @NotNull Path dir, final @NotNull Report report) throws IOException {
 
-        final Path root = dir.getParent();
-        final Path latest = root.resolve("latest.txt");
-        final Path pending = Files.createTempFile(root, "latest-", ".tmp");
+        final String text = ReportFormat.markdown(report);
+        replace(dir.resolve("report.md"), text);
+        replace(dir.resolve("index.md"), ReportFormat.index(report));
+        replace(dir.resolve("report.json"), ReportFormat.json(report));
+        return text;
+
+    }
+
+    /**
+     * Replaces a file through a temporary sibling so a closing game never leaves it half-written.
+     */
+    static void replace(final @NotNull Path file, final @NotNull String text) throws IOException {
+
+        final Path pending = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
         try {
-            Files.writeString(pending, dir.toString());
+            Files.writeString(pending, text);
             try {
-                Files.move(pending, latest, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(pending, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (final AtomicMoveNotSupportedException ignored) {
-                Files.move(pending, latest, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(pending, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } finally {
             Files.deleteIfExists(pending);
         }
+
+    }
+
+    private static void publish(final @NotNull Path dir) throws IOException {
+
+        replace(dir.getParent().resolve("latest.txt"), dir.toString());
 
     }
 

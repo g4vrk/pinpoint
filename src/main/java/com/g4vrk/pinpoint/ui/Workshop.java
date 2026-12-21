@@ -2,6 +2,7 @@ package com.g4vrk.pinpoint.ui;
 
 import com.g4vrk.pinpoint.config.ExportSettings;
 import com.g4vrk.pinpoint.report.Capture;
+import com.g4vrk.pinpoint.report.Draft;
 import com.g4vrk.pinpoint.report.Entry;
 import com.g4vrk.pinpoint.report.Packet;
 import com.g4vrk.pinpoint.report.SessionInfo;
@@ -9,6 +10,7 @@ import com.g4vrk.pinpoint.target.GuiCapture;
 import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
@@ -22,6 +24,7 @@ import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,6 +69,9 @@ public final class Workshop extends Screen {
         this.original = original;
         this.config = config;
         this.close = close;
+        if (SESSION.isEmpty()) {
+            SESSION.addAll(DraftNotes.fromJson(Draft.notes(Minecraft.getInstance().gameDirectory.toPath())));
+        }
 
     }
 
@@ -84,6 +90,19 @@ public final class Workshop extends Screen {
 
         SESSION.clear();
         SessionInfo.clear();
+
+    }
+
+    /**
+     * Mirrors shared notes to the local draft. Empty notes remove it, so cleared notes never come back.
+     */
+    public static void saveDraft(final @NotNull Minecraft client, final @Nullable ExportSettings config) {
+
+        if (SESSION.isEmpty()) {
+            Draft.clear(client.gameDirectory.toPath());
+            return;
+        }
+        Draft.save(SessionInfo.capture(client, config, entries()), DraftNotes.toJson(SESSION));
 
     }
 
@@ -275,7 +294,9 @@ public final class Workshop extends Screen {
                 if (!undoHeld) {
                     undoHeld = true;
                     markers.cancel();
-                    notifyUser(session.undo() ? "undone" : "empty");
+                    final boolean undone = session.undo();
+                    saveDraft(minecraft, config);
+                    notifyUser(undone ? "undone" : "empty");
                     controls.invalidate();
                 }
             } else if (clearBinding.matches(event)) {
@@ -332,6 +353,7 @@ public final class Workshop extends Screen {
     @Override
     public void removed() {
 
+        saveDraft(minecraft, config);
         markers.cancel();
         session.cancel();
         undoHeld = false;
@@ -431,6 +453,7 @@ public final class Workshop extends Screen {
     void save() {
 
         session.save(kind, tint, input.getValue());
+        saveDraft(minecraft, config);
         show("");
 
     }
@@ -438,6 +461,7 @@ public final class Workshop extends Screen {
     void delete() {
 
         session.delete();
+        saveDraft(minecraft, config);
         show("list");
 
     }
@@ -448,6 +472,7 @@ public final class Workshop extends Screen {
             back();
         }
         session.clear();
+        saveDraft(minecraft, config);
         offset = 0;
         show("");
         notifyUser("cleared");
@@ -474,6 +499,7 @@ public final class Workshop extends Screen {
         capture = new Capture(SessionInfo.capture(minecraft, config, entries()), result -> {
             capture = null;
             session.clear();
+            saveDraft(minecraft, config);
             offset = 0;
             packet = result;
             show("result");

@@ -43,6 +43,7 @@ public final class Pinpoint implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (clear.consumeClick()) {
                 if (client.gui.screen() == null && client.gui.overlay() == null && client.level != null && Workshop.clearNotes()) {
+                    Workshop.saveDraft(client, preferences);
                     client.gui.hud.setOverlayMessage(Component.translatable("pinpoint.cleared"), false);
                 }
             }
@@ -53,7 +54,12 @@ public final class Pinpoint implements ClientModInitializer {
             }
         });
         ScreenEvents.AFTER_INIT.register(this::attach);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Workshop.reset());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+
+            Workshop.saveDraft(client, preferences);
+            Workshop.reset();
+
+        });
 
     }
 
