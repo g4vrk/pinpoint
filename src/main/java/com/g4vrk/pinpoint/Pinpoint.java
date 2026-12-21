@@ -3,6 +3,8 @@ package com.g4vrk.pinpoint;
 import com.g4vrk.pinpoint.config.ExportSettings;
 import com.g4vrk.pinpoint.report.SessionInfo;
 import com.g4vrk.pinpoint.target.TargetPicker;
+import com.g4vrk.pinpoint.ui.AgentChat;
+import com.g4vrk.pinpoint.ui.AgentScreen;
 import com.g4vrk.pinpoint.ui.Workshop;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -38,9 +40,17 @@ public final class Pinpoint implements ClientModInitializer {
         final KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pinpoint", "tools"));
         binding = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pinpoint.annotate", InputConstants.KEY_K, category));
         final KeyMapping clear = KeyMappingHelper.registerKeyMapping(new KeyMapping(Workshop.CLEAR_KEY, InputConstants.KEY_DELETE, category));
+        final KeyMapping talk = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pinpoint.chat", InputConstants.KEY_Y, category));
+        final AgentChat chat = new AgentChat();
         TargetPicker.init();
         SessionInfo.init();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            chat.tick(client);
+            while (talk.consumeClick()) {
+                if (client.gui.screen() == null && client.gui.overlay() == null && client.level != null) {
+                    client.gui.setScreen(new AgentScreen(chat));
+                }
+            }
             while (clear.consumeClick()) {
                 if (client.gui.screen() == null && client.gui.overlay() == null && client.level != null && Workshop.clearNotes()) {
                     client.gui.hud.setOverlayMessage(Component.translatable("pinpoint.cleared"), false);
@@ -53,7 +63,10 @@ public final class Pinpoint implements ClientModInitializer {
             }
         });
         ScreenEvents.AFTER_INIT.register(this::attach);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Workshop.reset());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            chat.reset();
+            Workshop.reset();
+        });
 
     }
 
@@ -64,7 +77,7 @@ public final class Pinpoint implements ClientModInitializer {
             final int height
     ) {
 
-        if (screen instanceof Workshop) {
+        if (screen instanceof Workshop || screen instanceof AgentScreen) {
             return;
         }
         if (layer != null) {
