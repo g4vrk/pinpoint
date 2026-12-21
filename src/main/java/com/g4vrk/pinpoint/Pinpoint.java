@@ -3,6 +3,7 @@ package com.g4vrk.pinpoint;
 import com.g4vrk.pinpoint.config.ExportSettings;
 import com.g4vrk.pinpoint.report.SessionInfo;
 import com.g4vrk.pinpoint.target.TargetPicker;
+import com.g4vrk.pinpoint.ui.PinpointCapture;
 import com.g4vrk.pinpoint.ui.Workshop;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -40,6 +41,7 @@ public final class Pinpoint implements ClientModInitializer {
         final KeyMapping clear = KeyMappingHelper.registerKeyMapping(new KeyMapping(Workshop.CLEAR_KEY, InputConstants.KEY_DELETE, category));
         TargetPicker.init();
         SessionInfo.init();
+        PinpointCapture.bindEditor(this::openEditor);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (clear.consumeClick()) {
                 if (client.gui.screen() == null && client.gui.overlay() == null && client.level != null && Workshop.clearNotes()) {
@@ -49,7 +51,7 @@ public final class Pinpoint implements ClientModInitializer {
             }
             while (binding.consumeClick()) {
                 if (client.gui.screen() == null && client.gui.overlay() == null && client.level != null) {
-                    client.gui.setScreen(new Workshop(null, preferences, () -> client.gui.setScreen(null)));
+                    openEditor(client);
                 }
             }
         });
@@ -60,6 +62,21 @@ public final class Pinpoint implements ClientModInitializer {
             Workshop.reset();
 
         });
+
+    }
+
+    /**
+     * Opens the world editor using the same settings as the key binding.
+     * Never replace an active editor, including one attached to another screen.
+     */
+    private @Nullable Workshop openEditor(final @NotNull Minecraft client) {
+
+        if (layer != null || client.gui.screen() instanceof Workshop || client.gui.overlay() != null || client.level == null) {
+            return null;
+        }
+        final Workshop editor = new Workshop(null, preferences, () -> client.gui.setScreen(null));
+        client.gui.setScreen(editor);
+        return client.gui.screen() == editor ? editor : null;
 
     }
 

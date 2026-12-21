@@ -71,3 +71,14 @@ Read `capture.json()` for redacted context, crosshair fields and saved notes.
 Hide your UI for several frames, call `capture.screenshot(callback)` and close the received image after use.
 Call `capture.close()` on the client thread after readback, cancellation or screen removal to release HUD masking.
 Only one capture can be active. Other mods and world text may still be visible. No upload or note deletion occurs.
+
+Keep the closed capture with the chat message. On a user click, call
+`capture.openNote(number)` on the client thread with the **one-based** `notes[].number`
+from that capture. A successful call replaces the current screen with the note editor.
+Visible world targets are highlighted without moving the player or camera. GUI targets
+and off-screen points can still be read in the editor.
+
+The method returns `false` if the number is invalid, the note changed or disappeared,
+the client disconnected, the world target belongs to another dimension, or the editor
+is unavailable. Links survive renumbering but cannot be restored from JSON after a
+restart. Only offer links for local captures. No path, server address or report import is needed.

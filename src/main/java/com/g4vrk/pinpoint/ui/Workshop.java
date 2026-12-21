@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -113,6 +114,23 @@ public final class Workshop extends Screen {
             entries.add(SESSION.get(i).entry(i + 1));
         }
         return entries;
+
+    }
+
+    static @NotNull List<WeakReference<Note>> references() {
+
+        return SESSION.stream().map(WeakReference::new).toList();
+
+    }
+
+    static int indexOf(final @NotNull Note note) {
+
+        for (int i = 0; i < SESSION.size(); i++) {
+            if (SESSION.get(i) == note) {
+                return i;
+            }
+        }
+        return -1;
 
     }
 
