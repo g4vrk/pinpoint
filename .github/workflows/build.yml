@@ -32,6 +32,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -I mcp/check_install.py
+      - run: python3 -I -m unittest discover -s mcp
       - run: sh install.sh --dry-run
       - run: ./install.ps1 --dry-run
         shell: pwsh
@@ -77,7 +78,7 @@ jobs:
           find build/libs -maxdepth 1 -name 'pinpoint-*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
           jars=(dist/*.jar)
           test "${#jars[@]}" -eq 1 && test -f "${jars[0]}" || exit 1
-          cp mcp/pinpoint-mcp.py dist/
+          cp mcp/pinpoint-mcp.py mcp/bridge.py dist/
 
       - name: Upload release files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -101,7 +102,7 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.jar dist/pinpoint-mcp.py --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/*.jar dist/pinpoint-mcp.py dist/bridge.py --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
 
   modrinth:
     needs: release
