@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Open live Codex chat with **Y**. Send a protected screenshot, game context and notes without exporting a report. Read streamed replies, expand public plans and summaries, answer questions and review approvals.
+- Start the optional authenticated loopback bridge with Python 3.11+. Configure the project, model and effort per profile.
+- Share optional Axiom 6.2.1 selection bounds and display agent highlights in the matching dimension.
+
 ## 1.0.0
 
 First client release for Fabric on Minecraft 26.3.
