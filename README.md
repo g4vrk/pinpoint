@@ -34,26 +34,6 @@ Frames, arrows, screen comments and clicks on empty sky belong to one camera vie
 
 </details>
 
-## Live Codex chat (optional)
-
-Use the matching client JAR and [bridge.py](mcp/bridge.py), Python 3.11+ and a signed-in Codex CLI on your PATH. The bridge uses the app-server protocol tested with CLI 0.177.4. The report installer below is independent.
-
-1. From this checkout, start the bridge with your profile and **a trusted project Codex may edit**. Substitute both directories.
-
-   ```sh
-   python -I mcp/bridge.py "/path/to/profile" --cwd "/path/to/project"
-   ```
-
-   On subsequent runs omit `--cwd`. To change the project, `model` or `effort`, stop the bridge, edit the profile's `pinpoint/bridge.toml` and restart it. Defaults are `gpt-6.3-astra` and `high`.
-2. In a world, aim at the problem. Optionally save notes with **K** or select blocks in Axiom. Close the editor and press **Y** (rebind under Controls → Pinpoint).
-3. Type and press **Enter**. Each new message sends a masked PNG up to 960 pixels across its longest edge, dimension, position, look, crosshair, saved notes and available Axiom bounds. Notes stay in the editor. Images and text go to your Codex provider. Check the view before sending.
-4. Scroll through replies. Click **Plan & summary** to expand public progress and any reasoning summaries Codex supplies. Choose an option or type a reply to a question. Review the entire request before accepting an approval. These replies resume the turn without another screenshot.
-5. **Esc** closes the panel. Move, reopen with **Y** and send a new message for a fresh angle. **Hide box** removes the agent's highlight. Leaving the server ends the session. Stop the bridge with **Ctrl+C**.
-
-The bridge binds only to IPv4 loopback on a random port and authenticates both ends with a fresh secret in `pinpoint/bridge.token`. Keep the profile private. Anyone with access to that file can use the running session. Codex uses workspace-write and on-request approvals. It can modify the configured project without prompting for every edit. The mod never runs game commands from agent replies.
-
-Axiom is optional. With 6.2.1, Pinpoint reads the enclosing box through internal selection methods. If these change, the selection may be omitted. Highlights use Minecraft rendering and work independently of Axiom. For connection errors check the profile, CLI sign-in, model access and bridge process, then click **Retry**.
-
 ## Connect an agent (optional)
 
 With **Python 3.11+** installed, run one command from the **project you want the agent to search**. Review the [PowerShell](install.ps1) or [shell](install.sh) installer first. Both fetch the latest single-file MCP server and verify it over stdio.

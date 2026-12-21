@@ -7,7 +7,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -69,7 +68,7 @@ public final class SessionInfo {
 
     public static @NotNull SessionInfo.Snapshot capture(
             final @NotNull Minecraft client,
-            final @Nullable ExportSettings config,
+            final @NotNull ExportSettings config,
             final @NotNull List<Entry> entries
     ) {
 
@@ -96,14 +95,10 @@ public final class SessionInfo {
                 names.add(entry.target().getOrDefault("name", ""));
             }
         }
-        final Path root = client.gameDirectory.toPath();
-        final UnaryOperator<String> mask = ReportPrivacy.filter(root, address, names);
-        if (config == null) {
-            return new Snapshot(new Report(context, List.of(), entries, List.of(), List.of()), root, mask, 0, "", false);
-        }
         final List<String> mods = FabricLoader.getInstance().getAllMods().stream().map(mod -> mod.getMetadata().getId() + " " + mod.getMetadata().getVersion().getFriendlyString()).sorted().toList();
         final List<String> chat = CHAT.stream().skip(Math.max(0, CHAT.size() - config.chatLines)).toList();
-        return new Snapshot(new Report(context, mods, entries, chat, List.of()), root, mask, config.logLines, config.upload && config.validEndpoint() ? config.webhook : "", config.saveClean);
+        final Path root = client.gameDirectory.toPath();
+        return new Snapshot(new Report(context, mods, entries, chat, List.of()), root, ReportPrivacy.filter(root, address, names), config.logLines, config.upload && config.validEndpoint() ? config.webhook : "", config.saveClean);
 
     }
 
@@ -118,15 +113,6 @@ public final class SessionInfo {
             @NotNull String endpoint,
             boolean saveClean
     ) {
-
-        /**
-         * Live chat never inherits log, mod, webhook or chat-history export options.
-         */
-        public @NotNull Report forChat() {
-
-            return ReportPrivacy.redact(new Report(report.context(), List.of(), report.notes(), List.of(), List.of()), mask);
-
-        }
 
         @NotNull Report finish() {
 

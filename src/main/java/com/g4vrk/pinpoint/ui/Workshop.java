@@ -87,16 +87,6 @@ public final class Workshop extends Screen {
 
     }
 
-    static @NotNull List<Entry> entries() {
-
-        final List<Entry> entries = new ArrayList<>(SESSION.size());
-        for (int i = 0; i < SESSION.size(); i++) {
-            entries.add(SESSION.get(i).entry(i + 1));
-        }
-        return entries;
-
-    }
-
     @Override
     protected void init() {
 
@@ -470,8 +460,12 @@ public final class Workshop extends Screen {
             notifyUser("empty");
             return;
         }
+        final List<Entry> entries = new ArrayList<>();
+        for (int i = 0; i < notes.size(); i++) {
+            entries.add(notes.get(i).entry(i + 1));
+        }
         show("");
-        capture = new Capture(SessionInfo.capture(minecraft, config, entries()), result -> {
+        capture = new Capture(SessionInfo.capture(minecraft, config, entries), result -> {
             capture = null;
             session.clear();
             offset = 0;
