@@ -1,13 +1,9 @@
 package com.g4vrk.pinpoint.ui;
 
 import com.g4vrk.pinpoint.config.ExportSettings;
-import com.g4vrk.pinpoint.report.Capture;
 import com.g4vrk.pinpoint.report.Draft;
 import com.g4vrk.pinpoint.report.Entry;
-import com.g4vrk.pinpoint.report.Packet;
 import com.g4vrk.pinpoint.report.SessionInfo;
-import com.g4vrk.pinpoint.target.GuiCapture;
-import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -25,7 +21,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,18 +40,17 @@ public final class Workshop extends Screen {
     final ExportSettings config;
     private final MarkerLayer markers = new MarkerLayer(this);
     private final Runnable close;
-    private @Nullable Capture capture;
+    final EditorExport export = new EditorExport(this);
     private long opened;
     private String notice = "";
     private long until;
     private boolean undoHeld;
-    boolean dockBelow;
+    private boolean tabHeld;
+    private final boolean playerList;
     String page = "";
-    String tool = "pin";
-    String kind = "bug";
-    int tint = Canvas.HOT;
+    String tool = "lasso";
+    String kind = "";
     int offset;
-    Packet packet;
     MultiLineEditBox input;
     EditBox url;
 
@@ -70,9 +64,20 @@ public final class Workshop extends Screen {
         this.original = original;
         this.config = config;
         this.close = close;
+        playerList = original == null && Minecraft.getInstance().options.keyPlayerList.isDown();
+        tabHeld = InputConstants.isKeyDown(InputConstants.KEY_TAB);
         if (SESSION.isEmpty()) {
             SESSION.addAll(DraftNotes.fromJson(Draft.notes(Minecraft.getInstance().gameDirectory.toPath())));
         }
+
+    }
+
+    /**
+     * Keeps the player list available when opening the screen releases the bound key.
+     */
+    public boolean playerList() {
+
+        return playerList;
 
     }
 
@@ -138,6 +143,7 @@ public final class Workshop extends Screen {
     protected void init() {
 
         markers.cancel();
+        controls.panels.cancel();
         controls.invalidate();
         final String value = input == null ? "" : input.getValue();
         input = MultiLineEditBox.builder().setShowBackground(false).setShowDecorations(false).setTextColor(Canvas.TEXT).setCursorColor(Canvas.GOLD).setTextShadow(false).setPlaceholder(Component.translatable("pinpoint.placeholder")).build(font, 162, 50, Component.translatable("pinpoint.comment"));
@@ -183,15 +189,8 @@ public final class Workshop extends Screen {
 
         gui.nextStratum();
         final Canvas canvas = new Canvas(gui, font, x, y);
-        if (capture != null) {
-            if (!GuiCapture.capturing()) {
-                status(canvas, Canvas.tr("exporting"));
-                return;
-            }
-            if (capture.marked()) {
-                markers.draw(canvas, false);
-            }
-            capture.advance(minecraft);
+        if (export.active()) {
+            export.draw(canvas, markers);
             return;
         }
         gui.fill(0, 0, width, height, 0x300b0706);
@@ -204,7 +203,7 @@ public final class Workshop extends Screen {
 
     }
 
-    private void status(final @NotNull Canvas canvas, final @NotNull String text) {
+    void status(final @NotNull Canvas canvas, final @NotNull String text) {
 
         final int w = Math.min(width - 8, font.width(text) + 20);
         canvas.round((width - w) / 2, height - 31, w, 21, 6, Canvas.INK);
@@ -215,7 +214,7 @@ public final class Workshop extends Screen {
     @Override
     public boolean mouseClicked(final @NotNull MouseButtonEvent event, final boolean twice) {
 
-        if (capture != null) {
+        if (export.active()) {
             return true;
         }
         if (shortcutsEnabled() && clearBinding.matchesMouse(event)) {
@@ -250,10 +249,12 @@ public final class Workshop extends Screen {
     @Override
     public boolean mouseReleased(final @NotNull MouseButtonEvent event) {
 
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && capture == null) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !export.active()) {
             input.mouseReleased(event);
             url.mouseReleased(event);
-            markers.release((int) event.x(), (int) event.y());
+            if (!controls.panels.release((int) event.x(), (int) event.y())) {
+                markers.release((int) event.x(), (int) event.y());
+            }
         }
         return true;
 
@@ -262,6 +263,15 @@ public final class Workshop extends Screen {
     @Override
     public boolean mouseDragged(final @NotNull MouseButtonEvent event, final double dx, final double dy) {
 
+        if (export.active() || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+            return true;
+        }
+        final int x = (int) event.x();
+        final int y = (int) event.y();
+        if (controls.panels.drag(x, y)) {
+            return true;
+        }
+        markers.drag(x, y);
         if (page.equals("edit")) {
             input.mouseDragged(event, dx, dy);
         } else if (page.equals("settings")) {
@@ -287,7 +297,7 @@ public final class Workshop extends Screen {
     public boolean keyPressed(final @NotNull KeyEvent event) {
 
         if (event.key() == InputConstants.KEY_ESCAPE) {
-            if (markers.cancel()) {
+            if (controls.panels.cancel() || markers.cancel()) {
                 return true;
             }
             if (page.isEmpty()) {
@@ -295,13 +305,13 @@ public final class Workshop extends Screen {
             } else {
                 back();
             }
-        } else if (capture == null) {
+        } else if (!export.active()) {
             final boolean enter = event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER;
             if (page.equals("edit")) {
                 if (enter && !event.hasShiftDown()) {
                     save();
                     if (event.hasControlDown()) {
-                        send();
+                        export.start(false);
                     }
                 } else {
                     input.keyPressed(event);
@@ -320,11 +330,14 @@ public final class Workshop extends Screen {
             } else if (clearBinding.matches(event)) {
                 clearAll();
             } else if (event.key() == InputConstants.KEY_TAB && page.isEmpty()) {
-                dockBelow = !dockBelow;
+                if (!tabHeld) {
+                    tabHeld = true;
+                    controls.panels.switchSide();
+                }
             } else if (enter && event.hasControlDown()) {
-                send();
+                export.start(false);
             } else if (page.equals("result") && event.key() == InputConstants.KEY_C && event.hasControlDown() && event.hasShiftDown()) {
-                agent();
+                export.agent();
             } else if (page.isEmpty() && event.key() >= InputConstants.KEY_1 && event.key() <= InputConstants.KEY_4) {
                 action(EditorControls.TOOLS.get(event.key() - InputConstants.KEY_1));
             }
@@ -338,6 +351,8 @@ public final class Workshop extends Screen {
 
         if (event.key() == InputConstants.KEY_Z) {
             undoHeld = false;
+        } else if (event.key() == InputConstants.KEY_TAB) {
+            tabHeld = false;
         }
         return true;
 
@@ -371,6 +386,7 @@ public final class Workshop extends Screen {
     @Override
     public void removed() {
 
+        controls.panels.cancel();
         saveDraft(minecraft, config);
         markers.cancel();
         session.cancel();
@@ -380,10 +396,7 @@ public final class Workshop extends Screen {
         }
         input.setFocused(false);
         url.setFocused(false);
-        if (capture != null) {
-            capture.cancel();
-            capture = null;
-        }
+        export.cancel();
         if (page.equals("settings")) {
             back();
         }
@@ -392,7 +405,7 @@ public final class Workshop extends Screen {
 
     int rows() {
 
-        return Math.max(1, (height - EditorControls.TOP - 72) / 32);
+        return Math.max(1, (height - EditorControls.TOP - 95) / 32);
 
     }
 
@@ -403,15 +416,13 @@ public final class Workshop extends Screen {
 
     }
 
-    private void show(final @NotNull String next) {
+    void show(final @NotNull String next) {
 
         markers.cancel();
+        controls.panels.cancel();
         controls.invalidate();
         if (!next.equals("edit")) {
             session.cancel();
-        }
-        if (!next.isEmpty()) {
-            dockBelow = false;
         }
         opened = System.nanoTime();
         page = next;
@@ -448,7 +459,7 @@ public final class Workshop extends Screen {
             }
         }
         switch (id) {
-            case "send" -> send();
+            case "send" -> export.start(false);
             case "list", "settings" -> show(page.equals(id) ? "" : id);
             default -> {
                 tool = id;
@@ -462,7 +473,6 @@ public final class Workshop extends Screen {
 
         session.edit(note, index);
         kind = note.type();
-        tint = note.color();
         input.setValue(note.text());
         show("edit");
 
@@ -470,9 +480,31 @@ public final class Workshop extends Screen {
 
     void save() {
 
-        session.save(kind, tint, input.getValue());
+        session.save(kind, input.getValue());
         saveDraft(minecraft, config);
         show("");
+
+    }
+
+    void fix() {
+
+        if (FixerBridge.PROVIDER == null) {
+            return;
+        }
+        final int number = session.editing() + 1;
+        save();
+        if (!FixerBridge.handOff(FixerBridge.PROVIDER, number, this::onClose)) {
+            minecraft.gui.hud.setOverlayMessage(Component.translatable("pinpoint.fixFailed"), false);
+        }
+
+    }
+
+    void reorder(final int from, final int to) {
+
+        session.move(from, to);
+        offset = Math.clamp(offset, Math.max(0, to - rows() + 1), to);
+        controls.invalidate();
+        saveDraft(minecraft, config);
 
     }
 
@@ -507,50 +539,15 @@ public final class Workshop extends Screen {
 
     }
 
-    private void send() {
+    void notifyUser(final @NotNull String key) {
 
-        if (notes.isEmpty()) {
-            notifyUser("empty");
-            return;
-        }
-        show("");
-        capture = new Capture(SessionInfo.capture(minecraft, config, entries()), result -> {
-            capture = null;
-            session.clear();
-            saveDraft(minecraft, config);
-            offset = 0;
-            packet = result;
-            show("result");
-        }, () -> {
-            capture = null;
-            notifyUser("error");
-        });
+        notice(Canvas.tr(key));
 
     }
 
-    void copy() {
+    void notice(final @NotNull String text) {
 
-        minecraft.keyboardHandler.setClipboard(packet.markdown());
-        notifyUser("copied");
-
-    }
-
-    void agent() {
-
-        minecraft.keyboardHandler.setClipboard("/pinpoint " + packet.folder());
-        notifyUser("prompt");
-
-    }
-
-    void folder() {
-
-        Blaze3D.openPath(packet.folder());
-
-    }
-
-    private void notifyUser(final @NotNull String key) {
-
-        notice = Canvas.tr(key);
+        notice = text;
         until = System.nanoTime() + 2200000000L;
 
     }

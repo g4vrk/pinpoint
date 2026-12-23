@@ -3,6 +3,7 @@ package com.g4vrk.pinpoint;
 import com.g4vrk.pinpoint.config.ExportSettings;
 import com.g4vrk.pinpoint.report.SessionInfo;
 import com.g4vrk.pinpoint.target.TargetPicker;
+import com.g4vrk.pinpoint.target.mixin.ChatInputAccessor;
 import com.g4vrk.pinpoint.ui.PinpointCapture;
 import com.g4vrk.pinpoint.ui.Workshop;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -17,6 +18,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -104,7 +106,7 @@ public final class Pinpoint implements ClientModInitializer {
                 layer.keyPressed(key);
                 return false;
             }
-            if (binding.matches(key) && (!(owner.getFocused() instanceof EditBox || owner.getFocused() instanceof MultiLineEditBox) || key.hasAltDown())) {
+            if (binding.matches(key) && (key.hasAltDown() || acceptsShortcut(owner))) {
                 layer = new Workshop(owner, preferences, this::detach);
                 layer.init(owner.width, owner.height);
                 return false;
@@ -117,6 +119,15 @@ public final class Pinpoint implements ClientModInitializer {
         ScreenMouseEvents.allowMouseRelease(screen).register((owner, event) -> layer == null || !layer.mouseReleased(event));
         ScreenMouseEvents.allowMouseDrag(screen).register((owner, event, dx, dy) -> layer == null || !layer.mouseDragged(event, dx, dy));
         ScreenMouseEvents.allowMouseScroll(screen).register((owner, x, y, dx, dy) -> layer == null || !layer.mouseScrolled(x, y, dx, dy));
+
+    }
+
+    private static boolean acceptsShortcut(final @NotNull Screen owner) {
+
+        if (owner instanceof ChatScreen) {
+            return ((ChatInputAccessor) owner).pinpointInput().getValue().isEmpty();
+        }
+        return !(owner.getFocused() instanceof EditBox || owner.getFocused() instanceof MultiLineEditBox);
 
     }
 

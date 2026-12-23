@@ -1,5 +1,6 @@
 package com.g4vrk.pinpoint.report;
 
+import com.g4vrk.pinpoint.target.GuiCapture;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Checks which asynchronous outcomes may notify the editor after export.
@@ -26,6 +28,21 @@ final class CaptureTest {
         capture.finish(new Packet(Path.of("."), "", "saved"));
         capture.finish(null);
         assertEquals(List.of(), outcomes);
+
+    }
+
+    @Test
+    void cancellationCannotReleaseAnotherCaptureMask() {
+
+        final Capture first = capture();
+        first.cancel();
+        final Capture second = capture();
+        try {
+            first.cancel();
+            assertTrue(GuiCapture.capturing());
+        } finally {
+            second.cancel();
+        }
 
     }
 

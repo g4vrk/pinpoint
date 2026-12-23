@@ -57,7 +57,7 @@ final class DraftNotes {
 
     }
 
-    private static Stored store(final @NotNull Note note) {
+    private static @NotNull Stored store(final @NotNull Note note) {
 
         final Target target = note.target();
         final StoredTarget stored = new StoredTarget(
@@ -66,21 +66,25 @@ final class DraftNotes {
         );
         return new Stored(
                 stored, note.tool(), note.x(), note.y(), note.endX(), note.endY(), note.width(), note.height(),
-                note.type(), note.color(), note.text(), note.revision()
+                note.type(), note.text(), note.revision()
         );
 
     }
 
-    private static Note load(final @NotNull Stored stored) {
+    private static @NotNull Note load(final @NotNull Stored stored) {
 
         final StoredTarget saved = stored.target();
+        if (stored.width() <= 0 || stored.height() <= 0 || stored.text() == null || stored.text().length() > 4096
+                || stored.tool() == null || saved.kind() == null || saved.label() == null || saved.dimension() == null) {
+            throw new IllegalArgumentException("Invalid draft fields");
+        }
         final Target target = new Target(
                 saved.kind(), saved.label(), saved.x(), saved.y(), saved.width(), saved.height(),
                 saved.details(), loadVec(saved.world()), saved.dimension(), loadBox(saved.volume())
         );
         return new Note(
                 target, stored.tool(), stored.x(), stored.y(), stored.endX(), stored.endY(), stored.width(), stored.height(),
-                stored.type(), stored.color(), stored.text(), System.nanoTime(), stored.revision()
+                stored.type(), stored.text(), System.nanoTime(), stored.revision()
         );
 
     }
@@ -122,32 +126,31 @@ final class DraftNotes {
     }
 
     private record StoredTarget(
-            String kind,
-            String label,
+            @NotNull String kind,
+            @NotNull String label,
             int x,
             int y,
             int width,
             int height,
-            Map<String, String> details,
-            double[] world,
-            String dimension,
-            double[] volume
+            @NotNull Map<String, String> details,
+            @Nullable double[] world,
+            @NotNull String dimension,
+            @Nullable double[] volume
     ) {
 
     }
 
     private record Stored(
-            StoredTarget target,
-            String tool,
+            @NotNull StoredTarget target,
+            @NotNull String tool,
             int x,
             int y,
             int endX,
             int endY,
             int width,
             int height,
-            String type,
-            int color,
-            String text,
+            @Nullable String type,
+            @NotNull String text,
             long revision
     ) {
 

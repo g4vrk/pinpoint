@@ -21,14 +21,18 @@ final class EditorControls {
 
     static final int WIDTH = 190;
     static final int TOP = 45;
-    static final List<String> TOOLS = List.of("pin", "box", "arrow", "comment", "list", "clear", "settings", "send", "close");
+    static final List<String> TOOLS = List.of("lasso", "box", "arrow", "comment", "list", "clear", "settings", "send", "close");
     private final List<Hit> hits = new ArrayList<>();
     private final Workshop view;
+    final PanelDrag panels;
+    private int toolbarEnd;
+    private int cardHit;
     private String tip = "";
 
     EditorControls(final @NotNull Workshop view) {
 
         this.view = view;
+        panels = new PanelDrag(view);
 
     }
 
@@ -45,9 +49,17 @@ final class EditorControls {
 
     boolean press(final int x, final int y) {
 
-        for (final Hit hit : hits.reversed()) {
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            final Hit hit = hits.get(i);
             if (hit.contains(x, y)) {
-                hit.action.run();
+                if (i < toolbarEnd) {
+                    final Hit bar = hits.getFirst();
+                    panels.start(true, hit.action, x, y, bar.x, bar.y, bar.w);
+                } else if (i == cardHit && view.page.equals("edit") && y < hit.y + 27) {
+                    panels.start(false, hit.action, x, y, hit.x, hit.y, hit.w);
+                } else {
+                    hit.action.run();
+                }
                 return true;
             }
         }
@@ -66,8 +78,10 @@ final class EditorControls {
 
         invalidate();
         toolbar(c);
-        final int x = view.width - WIDTH - 8 + view.slide();
-        final int y = TOP;
+        final int right = view.width - WIDTH - 8 + view.slide();
+        final boolean edit = view.page.equals("edit");
+        final int x = edit ? panels.left(false, WIDTH, right) : right;
+        final int y = edit ? panels.top(false, TOP) : TOP;
         switch (view.page) {
             case "edit" -> editor(c, x, y, delta);
             case "list" -> list(c, x, y);
@@ -79,7 +93,8 @@ final class EditorControls {
         if (!tip.isEmpty()) {
             final int w = Math.min(view.width - 6, c.font().width(tip) + 14);
             final int tx = Math.clamp(c.mx() - w / 2, 3, view.width - w - 3);
-            final int ty = view.dockBelow ? view.height - 57 : 40;
+            final int top = panels.top(true, 7);
+            final int ty = top + 50 <= view.height ? top + 33 : top - 20;
             c.round(tx, ty, w, 17, 5, INK);
             c.clipped(tip, tx + 7, ty + 5, w - 14, TEXT);
         }
@@ -90,8 +105,8 @@ final class EditorControls {
 
         final int step = Math.min(27, (view.width - 38) / TOOLS.size());
         final int width = step * TOOLS.size() + 18;
-        final int x = (view.width - width) / 2;
-        final int y = view.dockBelow ? view.height - 37 : 7;
+        final int x = panels.left(true, width, (view.width - width) / 2);
+        final int y = panels.top(true, 7);
         c.card(x, y, width, 30);
         hits.add(new Hit(x, y, width, 30, () -> {}));
         int pos = x + 5;
@@ -103,7 +118,7 @@ final class EditorControls {
             final boolean selected = id.equals(view.tool) || id.equals(view.page);
             final boolean hot = c.over(pos, y + 3, step, 24);
             if (hot) {
-                tip = tr(id);
+                tip = tr(id.equals("lasso") ? "pin" : id);
                 if (id.equals("clear") && view.shortcutsEnabled() && !view.clearBinding.isUnbound()) {
                     tip += " · " + view.clearBinding.getTranslatedKeyMessage().getString();
                 }
@@ -112,10 +127,16 @@ final class EditorControls {
             if (selected || hot || send) {
                 c.round(pos + 1, y + 4, step - 2, 22, 6, send ? hot ? GOLD : HOT : selected ? 0xff622610 : 0xff39231b);
             }
-            c.icon(id.equals("clear") ? "trash" : id, pos + (step - 14) / 2, y + 8, 14, send ? INK : selected ? GOLD : TEXT);
+            final String icon = switch (id) {
+                case "clear" -> "trash";
+                case "lasso" -> "pin";
+                default -> id;
+            };
+            c.icon(icon, pos + (step - 14) / 2, y + 8, 14, send ? INK : selected ? GOLD : TEXT);
             hits.add(new Hit(pos, y + 3, step, 24, () -> view.action(id)));
             pos += step;
         }
+        toolbarEnd = hits.size();
         if (x > 88) {
             c.card(8, y, 76, 30);
             c.icon("pin", 15, y + 8, 14, HOT);
@@ -134,6 +155,10 @@ final class EditorControls {
     ) {
 
         c.card(x, y, WIDTH, h);
+        if (c.over(x, y, WIDTH, h)) {
+            tip = "";
+        }
+        cardHit = hits.size();
         hits.add(new Hit(x, y, WIDTH, h, () -> {}));
         c.clipped(title, x + 11, y + 11, WIDTH - 40, TEXT);
         c.icon("close", x + WIDTH - 22, y + 8, 13, MUTED);
@@ -164,23 +189,18 @@ final class EditorControls {
 
         final Note note = view.session.draft();
         header(c, x, y, 180, "#" + (view.session.editing() + 1) + "  " + label(note));
-        for (int i = 0; i < Note.TYPES.length; i++) {
-            final String type = Note.TYPES[i];
-            button(c, x + 9 + i * 43, y + 33, 41, tr(type), view.kind.equals(type), () -> view.kind = type);
+        for (int i = 0; i < NoteTag.OPTIONS.size(); i++) {
+            final String type = NoteTag.OPTIONS.get(i);
+            button(c, x + 9 + i * 43, y + 33, 41, tr(type), view.kind.equals(type),
+                    () -> view.kind = view.kind.equals(type) ? "" : type);
         }
         c.round(x + 9, y + 59, 172, 58, 5, EDGE);
         c.round(x + 10, y + 60, 170, 56, 4, INK);
         view.input.setX(x + 14);
         view.input.setY(y + 63);
         view.input.extractRenderState(c.gui(), c.mx(), c.my(), delta);
-        for (int i = 0; i < Note.COLORS.length; i++) {
-            final int color = Note.COLORS[i];
-            final int left = x + 10 + i * 19;
-            if (view.tint == color) {
-                c.round(left, y + 123, 15, 15, 7, TEXT);
-            }
-            c.round(left + 2, y + 125, 11, 11, 5, color);
-            hits.add(new Hit(left, y + 123, 15, 15, () -> view.tint = color));
+        if (FixerBridge.PROVIDER != null) {
+            button(c, x + 9, y + 121, 90, tr("fix"), false, view::fix);
         }
         c.label("Shift + Enter", x + 109, y + 127, MUTED);
         if (view.session.editing() < view.notes.size()) {
@@ -198,14 +218,15 @@ final class EditorControls {
         final int rows = view.rows();
         view.offset = Math.clamp(view.offset, 0, Math.max(0, count - rows));
         final int bottom = 32 + Math.max(1, Math.min(count, rows)) * 32;
-        header(c, x, y, bottom + (count == 0 ? 8 : 32), tr("list"));
+        header(c, x, y, bottom + (count == 0 ? 8 : 55), tr("list"));
         final int counter = x + 18 + c.font().width(tr("list"));
         c.round(counter, y + 7, 22, 15, 6, 0xff522310);
         c.label(Integer.toString(count), counter + 11 - c.font().width(Integer.toString(count)) / 2, y + 11, GOLD);
         if (count == 0) {
             c.label(tr("empty"), x + 12, y + 42, MUTED);
         } else {
-            button(c, x + 9, y + bottom + 5, 172, tr("clear"), false, view::clearAll);
+            button(c, x + 9, y + bottom + 5, 172, tr("friend"), false, () -> view.export.start(true));
+            button(c, x + 9, y + bottom + 28, 172, tr("clear"), false, view::clearAll);
         }
         for (int i = view.offset; i < Math.min(count, view.offset + rows); i++) {
             final int index = i;
@@ -215,9 +236,18 @@ final class EditorControls {
                 c.round(x + 5, top, WIDTH - 10, 31, 5, 0xff39231b);
             }
             c.badge(i + 1, x + 20, top + 15, note.color(), false, note.created());
-            c.clipped(tr(note.type()) + " · " + label(note), x + 37, top + 5, 139, note.color());
-            c.clipped(note.text().lines().findFirst().orElse(""), x + 37, top + 17, 139, TEXT);
+            final String prefix = note.type().isEmpty() ? "" : tr(note.type()) + " · ";
+            c.clipped(prefix + label(note), x + 37, top + 5, 119, note.color());
+            c.clipped(note.text().lines().findFirst().orElse(""), x + 37, top + 17, 119, TEXT);
             hits.add(new Hit(x + 5, top, WIDTH - 10, 31, () -> view.edit(note, index)));
+            if (i > 0) {
+                c.label("↑", x + 167, top + 3, MUTED);
+                hits.add(new Hit(x + 159, top, 22, 15, () -> view.reorder(index, index - 1)));
+            }
+            if (i + 1 < count) {
+                c.label("↓", x + 167, top + 18, MUTED);
+                hits.add(new Hit(x + 159, top + 15, 22, 16, () -> view.reorder(index, index + 1)));
+            }
         }
         if (count > rows) {
             final int top = y + 32 + view.offset * (rows * 32 - 16) / (count - rows);
@@ -258,13 +288,13 @@ final class EditorControls {
 
     private void result(final @NotNull Canvas c, final int x, final int y) {
 
-        header(c, x, y, 126, tr(view.packet.status()));
+        header(c, x, y, 126, tr(view.export.result().status()));
         c.icon("copy", x + 13, y + 36, 14, GOLD);
         c.icon("folder", x + 13, y + 61, 14, GOLD);
-        button(c, x + 35, y + 34, 146, tr("copy"), false, view::copy);
-        button(c, x + 35, y + 59, 146, tr("folder"), false, view::folder);
+        button(c, x + 35, y + 34, 146, tr("copy"), false, view.export::copy);
+        button(c, x + 35, y + 59, 146, tr("folder"), false, view.export::folder);
         c.icon("send", x + 13, y + 86, 14, GOLD);
-        button(c, x + 35, y + 84, 146, tr("agent"), true, view::agent);
+        button(c, x + 35, y + 84, 146, tr("agent"), true, view.export::agent);
         if (c.over(x + 35, y + 84, 146, 19)) {
             tip = tr("agentHint");
         }

@@ -48,6 +48,7 @@ public final class WorldView {
 
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
 
+            HologramPicker.beginFrame();
             final CameraRenderState state = context.levelState().cameraRenderState;
             final boolean changedLevel = level.get() != context.level();
             VIEW.update(state, changedLevel);

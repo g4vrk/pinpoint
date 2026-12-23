@@ -48,9 +48,17 @@ final class ReportFormat {
             if (!note.comment().isBlank()) {
                 line.append(" — ").append(note.comment());
             }
-            index.append(line.toString().replaceAll("\\R+", " ").stripTrailing()).append('\n');
+            index.append(inline(line.toString())).append('\n');
         }
         return index.toString();
+
+    }
+
+    private static @NotNull String inline(final @NotNull String text) {
+
+        return text.replaceAll("\\R+", " ").stripTrailing()
+                .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("](", "]&#40;").replace("][", "]&#91;");
 
     }
 
@@ -60,7 +68,11 @@ final class ReportFormat {
         details(text, report.context());
 
         for (final Entry note : report.notes()) {
-            text.append("\n## ").append(note.number()).append(" · ").append(note.type()).append(" · ").append(note.color()).append("\n\n");
+            text.append("\n## ").append(note.number());
+            if (!note.type().isEmpty()) {
+                text.append(" · ").append(inline(note.type()));
+            }
+            text.append(" · ").append(inline(note.color())).append("\n\n");
             block(text, note.comment());
             details(text, note.target());
         }

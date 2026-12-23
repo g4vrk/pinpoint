@@ -23,6 +23,10 @@ public final class ExportSettings {
     public int logLines;
     public boolean upload;
     public String webhook = "";
+    public double toolbarX = -1;
+    public double toolbarY = -1;
+    public double cardX = -1;
+    public double cardY = -1;
 
     public static @NotNull ExportSettings load() {
 

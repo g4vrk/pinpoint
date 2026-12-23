@@ -19,6 +19,7 @@ import java.util.Map;
 final class MarkerLayer {
 
     private final Workshop view;
+    private final Lasso lasso = new Lasso();
     private int startX;
     private int startY;
     private long revision;
@@ -32,7 +33,7 @@ final class MarkerLayer {
 
     void draw(final @NotNull Canvas c, final boolean interactive) {
 
-        if (dragging && changedView() && dragged(c.mx(), c.my())) {
+        if (dragging && changedView() && (lasso.moved() || dragged(c.mx(), c.my()))) {
             cancel();
         }
         final List<Note> notes = view.notes;
@@ -47,6 +48,8 @@ final class MarkerLayer {
         }
         if (view.page.equals("edit")) {
             paint(c, view.session.draft(), view.session.editing(), true);
+        } else if (dragging && view.tool.equals("lasso")) {
+            lasso.draw(c);
         } else if (dragging && dragged(c.mx(), c.my())) {
             shape(c, view.tool, startX, startY, c.mx(), c.my(), Canvas.HOT);
         } else if (view.page.isEmpty() && !view.controls.inside(c.mx(), c.my())) {
@@ -61,7 +64,7 @@ final class MarkerLayer {
         if (p == null) {
             return;
         }
-        final int color = view.page.equals("edit") && active ? view.tint : note.color();
+        final int color = active ? NoteTag.color(view.kind) : note.color();
         final Target target = note.target();
         if (target.width() > 1 && target.height() > 1) {
             c.gui().outline(target.x() * view.width / note.width() - 1, target.y() * view.height / note.height() - 1, target.width() * view.width / note.width() + 2, target.height() * view.height / note.height() + 2, color);
@@ -98,7 +101,7 @@ final class MarkerLayer {
 
     private void hover(final @NotNull Canvas c) {
 
-        if (!view.tool.equals("pin")) {
+        if (!view.tool.equals("lasso")) {
             c.gui().fill(c.mx() - 5, c.my(), c.mx() + 6, c.my() + 1, Canvas.GOLD);
             c.gui().fill(c.mx(), c.my() - 5, c.mx() + 1, c.my() + 6, Canvas.GOLD);
             return;
@@ -174,8 +177,17 @@ final class MarkerLayer {
         }
         startX = x;
         startY = y;
+        lasso.start(x, y);
         revision = WorldView.revision();
         dragging = true;
+
+    }
+
+    void drag(final int x, final int y) {
+
+        if (dragging && view.tool.equals("lasso")) {
+            lasso.add(x, y);
+        }
 
     }
 
@@ -201,19 +213,31 @@ final class MarkerLayer {
 
     void release(final int x, final int y) {
 
+        drag(x, y);
         if (!cancel()) {
             return;
         }
-        final boolean drag = dragged(x, y);
+        final boolean freehand = view.tool.equals("lasso");
+        final boolean drag = freehand ? lasso.moved() : dragged(x, y);
         if (drag && changedView()) {
             return;
         }
         if (!drag && (view.tool.equals("box") || view.tool.equals("arrow"))) {
             return;
         }
-        final String tool = drag ? view.tool.equals("arrow") ? "arrow" : "box" : view.tool;
-        final Target target = tool.equals("pin") ? pick(view.original, startX, startY, true) : point(view.original, startX, startY);
-        final Note note = new Note(target, tool, startX, startY, x, y, view.width, view.height, Note.TYPES[0], Canvas.HOT, "", System.nanoTime(), WorldView.revision());
+        final Target target;
+        if (freehand && drag) {
+            target = lasso.select((px, py, snapshot) -> pick(view.original, px, py, snapshot));
+            if (target == null) {
+                return;
+            }
+        } else {
+            target = freehand ? pick(view.original, startX, startY, true) : point(view.original, startX, startY);
+        }
+        final String tool = freehand && !drag ? "pin" : view.tool;
+        final int px = freehand && drag ? target.x() : startX;
+        final int py = freehand && drag ? target.y() : startY;
+        final Note note = new Note(target, tool, px, py, freehand ? px : x, freehand ? py : y, view.width, view.height, "", "", System.nanoTime(), WorldView.revision());
         view.edit(note, view.notes.size());
 
     }

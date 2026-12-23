@@ -8,4 +8,5 @@ binding_annotations = [
     "org.spongepowered.asm.mixin.injection.ModifyArg",
     "org.spongepowered.asm.mixin.injection.ModifyArgs",
     "org.spongepowered.asm.mixin.Shadow",
+    "com.llamalad7.mixinextras.injector.ModifyExpressionValue",
 ]

@@ -9,6 +9,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -19,7 +20,7 @@ final class NoteSessionTest {
     private final List<Note> notes = new ArrayList<>();
     private final NoteSession session = new NoteSession(notes);
     private final Target target = new Target("point", "area", 5, 5, 1, 1, Map.of(), null, "");
-    private final Note draft = new Note(target, "box", 5, 5, 10, 10, 320, 240, "bug", 0, "", 0, 0);
+    private final Note draft = new Note(target, "box", 5, 5, 10, 10, 320, 240, "bug", "", 0, 0);
 
     @Test
     void cancelDiscardsOnlyTheDraft() {
@@ -28,7 +29,7 @@ final class NoteSessionTest {
         session.cancel();
         assertTrue(notes.isEmpty());
         session.edit(draft, 0);
-        session.save("bug", 0, "first");
+        session.save("bug", "first");
         session.edit(notes.getFirst(), 0);
         session.cancel();
         assertEquals("first", notes.getFirst().text());
@@ -40,16 +41,35 @@ final class NoteSessionTest {
     void undoRemovesTheLastAddedNoteEvenAfterAnEarlierEdit() {
 
         session.edit(draft, 0);
-        session.save("bug", 0, "first");
+        session.save("bug", "first");
         session.edit(draft, 1);
-        session.save("bug", 0, "second");
+        session.save("bug", "second");
         session.edit(notes.getFirst(), 0);
-        session.save("idea", 1, "revised");
+        session.save("idea", "revised");
         assertTrue(session.undo());
         assertEquals(1, notes.size());
         assertEquals("revised", notes.getFirst().text());
         assertTrue(session.undo());
         assertFalse(session.undo());
+
+    }
+
+    @Test
+    void movingKeepsTheNoteAndChangesItsReportNumber() {
+
+        session.edit(draft, 0);
+        session.save("", "first");
+        final Note later = new Note(target, "pin", 5, 5, 5, 5, 320, 240, "", "", 123, 0);
+        session.edit(later, 1);
+        session.save("question", "second");
+        final Note moved = notes.getLast();
+        session.move(1, 0);
+        session.move(0, -1);
+        assertSame(moved, notes.getFirst());
+        assertEquals("second", notes.getFirst().entry(1).comment());
+        assertEquals("first", notes.getLast().entry(2).comment());
+        assertTrue(session.undo());
+        assertEquals("first", notes.getFirst().text());
 
     }
 
@@ -63,7 +83,7 @@ final class NoteSessionTest {
         assertTrue(notes.isEmpty());
         final NoteSession reopened = new NoteSession(notes);
         reopened.edit(draft, 0);
-        reopened.save("bug", 0, "new");
+        reopened.save("bug", "new");
         assertEquals(1, notes.size());
         reopened.edit(notes.getFirst(), 0);
         reopened.delete();

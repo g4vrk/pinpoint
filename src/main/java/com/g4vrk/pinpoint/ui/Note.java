@@ -26,18 +26,26 @@ record Note(
         int width,
         int height,
         @NotNull String type,
-        int color,
         @NotNull String text,
         long created,
         long revision
 ) {
 
-    static final String[] TYPES = {"bug", "change", "question", "idea"};
-    static final int[] COLORS = {Canvas.HOT, 0xffffad36, 0xff7bcaff, 0xff85e4b5, 0xffd59cff};
+    Note {
 
-    @NotNull Note edited(final @NotNull String kind, final int tint, final @NotNull String comment) {
+        type = NoteTag.normalize(type);
 
-        return new Note(target, tool, x, y, endX, endY, width, height, kind, tint, comment, System.nanoTime(), revision);
+    }
+
+    int color() {
+
+        return NoteTag.color(type);
+
+    }
+
+    @NotNull Note edited(final @NotNull String kind, final @NotNull String comment) {
+
+        return new Note(target, tool, x, y, endX, endY, width, height, kind, comment, created, revision);
 
     }
 
@@ -89,7 +97,7 @@ record Note(
             details.put("anchor", target.world().toString());
             details.put("dimension", target.dimension());
         }
-        return new Entry(number, type, "#%06x".formatted(color & 0xffffff), text, details);
+        return new Entry(number, type, "#%06x".formatted(color() & 0xffffff), text, details);
 
     }
 

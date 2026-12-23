@@ -6,11 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.entity.Display.TextDisplay;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -61,7 +59,8 @@ final class WorldPicker {
         Entity selected = null;
         Vec3 position = end;
 
-        for (final Entity entity : level.getEntities(ray.firstPerson() ? camera : null, region, WorldPicker::selectable)) {
+        AABB selectedBox = null;
+        for (final Entity entity : level.getEntities(ray.firstPerson() ? camera : null, region, WorldPicker::physical)) {
             final AABB bounds = bounds(entity, ray.tick()).inflate(entity.getPickRadius());
             final Vec3 point = bounds.contains(ray.start()) ? ray.start() : bounds.clip(ray.start(), end).orElse(null);
             if (point == null) {
@@ -71,8 +70,24 @@ final class WorldPicker {
             final double distance = ray.start().distanceToSqr(point);
             if (distance < nearest) {
                 selected = entity;
+                selectedBox = bounds;
                 position = point;
                 nearest = distance;
+            }
+        }
+
+        for (final HologramPicker.Bounds hologram : HologramPicker.visible(level, ray)) {
+            final AABB box = hologram.box();
+            final Vec3 point = box.contains(ray.start()) ? ray.start() : box.clip(ray.start(), end).orElse(null);
+            if (point == null || ray.start().distanceToSqr(point) >= nearest) {
+                continue;
+            }
+            final Entity entity = level.getEntity(hologram.id());
+            if (entity != null && HologramPicker.supports(entity)) {
+                selected = entity;
+                selectedBox = box;
+                position = point;
+                nearest = ray.start().distanceToSqr(point);
             }
         }
 
@@ -85,8 +100,8 @@ final class WorldPicker {
         final BlockPos pos = selected == null ? block.getBlockPos() : selected.blockPosition();
         if (!snapshot) {
             if (selected != null) {
-                final AABB box = bounds(selected, ray.tick());
-                return new Target("entity", selected.getName().getString(), x, y, 1, 1, details, position, dimension, box);
+                final String label = HologramPicker.supports(selected) ? HologramPicker.describe(selected, null) : selected.getName().getString();
+                return new Target("entity", label, x, y, 1, 1, details, position, dimension, selectedBox);
             }
             final BlockState state = level.getBlockState(pos);
             final VoxelShape shape = state.getShape(level, pos);
@@ -100,7 +115,8 @@ final class WorldPicker {
         if (selected != null) {
             describeEntity(selected, details);
             final WorldAnchor anchor = follow(selected.getUUID(), position.subtract(selected.getPosition(ray.tick())));
-            return new Target("entity", selected.getName().getString(), x, y, 1, 1, details, position, dimension, null, anchor);
+            final String label = HologramPicker.supports(selected) ? HologramPicker.describe(selected, details) : selected.getName().getString();
+            return new Target("entity", label, x, y, 1, 1, details, position, dimension, null, anchor);
         }
 
         final BlockState state = level.getBlockState(pos);
@@ -143,7 +159,7 @@ final class WorldPicker {
         if (entity.isSpectator() || entity.isRemoved() || !entity.isAlive()) {
             return false;
         }
-        if (display(entity)) {
+        if (HologramPicker.supports(entity)) {
             return true;
         }
         if (!entity.isPickable() && !(entity instanceof ItemEntity)) {
@@ -154,18 +170,14 @@ final class WorldPicker {
 
     }
 
-    private static boolean display(final @NotNull Entity entity) {
+    private static boolean physical(final @NotNull Entity entity) {
 
-        return entity instanceof TextDisplay || entity instanceof ArmorStand stand && stand.isMarker() && stand.hasCustomName();
+        return !HologramPicker.supports(entity) && selectable(entity);
 
     }
 
     private static @NotNull AABB bounds(final @NotNull Entity entity, final float tick) {
 
-        if (display(entity)) {
-            final AABB box = entity.getInterpolatedBoundingBox(tick);
-            return box.getSize() == 0.0 ? box.inflate(0.25) : box;
-        }
         return entity.getBoundingBox().move(entity.getPosition(tick).subtract(entity.position()));
 
     }

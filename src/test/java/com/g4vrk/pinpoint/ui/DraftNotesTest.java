@@ -20,7 +20,7 @@ final class DraftNotesTest {
     void notesSurviveJsonRoundTrip() {
 
         final Target target = new Target("point", "area", 5, 5, 1, 1, Map.of("k", "v"), new Vec3(1, 2, 3), "minecraft:overworld", new AABB(0, 0, 0, 1, 1, 1));
-        final Note note = new Note(target, "box", 5, 5, 10, 10, 320, 240, "bug", 0xff0000, "hello", 0, 7);
+        final Note note = new Note(target, "box", 5, 5, 10, 10, 320, 240, "bug", "hello", 0, 7);
         final Note restored = DraftNotes.fromJson(DraftNotes.toJson(List.of(note))).getFirst();
         assertEquals("hello", restored.text());
         assertEquals("box", restored.tool());

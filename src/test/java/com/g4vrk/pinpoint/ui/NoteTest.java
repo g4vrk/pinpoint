@@ -21,7 +21,7 @@ final class NoteTest {
     @Test
     void keepsHiddenDrawingsInTheReportWithoutRevivingThemOnEdit() {
 
-        final Note note = note("point", "box", Map.of(), WorldView.revision() - 1).edited("idea", 123, "bridge");
+        final Note note = note("point", "box", Map.of(), WorldView.revision() - 1).edited("idea", "bridge");
         assertTrue(note.previousView());
         assertNull(note.location(null, 640, 480));
         assertEquals("previous view", note.entry(1).target().get("visibility"));
@@ -50,7 +50,7 @@ final class NoteTest {
     ) {
 
         final Target target = new Target(kind, "area", 20, 30, 1, 1, details, null, "");
-        return new Note(target, tool, 20, 30, 60, 80, 320, 240, "bug", 0, "", 0, revision);
+        return new Note(target, tool, 20, 30, 60, 80, 320, 240, "bug", "", 0, revision);
 
     }
 

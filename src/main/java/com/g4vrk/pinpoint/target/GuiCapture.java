@@ -1,5 +1,6 @@
 package com.g4vrk.pinpoint.target;
 
+import com.g4vrk.pinpoint.target.mixin.ChatLinesAccessor;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -7,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -51,6 +53,20 @@ public final class GuiCapture {
 
     }
 
+    /**
+     * Checks a complete world label before vanilla splits it into independent glyph runs.
+     */
+    public static boolean sensitive(final @NotNull Component text) {
+
+        final UnaryOperator<String> filter = privacy;
+        if (filter == null) {
+            return false;
+        }
+        final String value = text.getString(4097);
+        return value.length() > 4096 || !filter.apply(value).equals(value);
+
+    }
+
     public static @NotNull FormattedCharSequence sanitized(final @NotNull FormattedCharSequence text) {
 
         final UnaryOperator<String> filter = privacy;
@@ -67,6 +83,7 @@ public final class GuiCapture {
 
         HudElementRegistry.addFirst(id("begin"), (graphics, delta) -> hud.clear());
         watch(VanillaHudElements.CHAT, "chat");
+        watch(VanillaHudElements.PLAYER_LIST, "player_list");
         watch(VanillaHudElements.BOSS_BAR, "bossbar");
         watch(VanillaHudElements.SCOREBOARD, "scoreboard");
         watch(VanillaHudElements.TITLE_AND_SUBTITLE, "title");
@@ -192,12 +209,29 @@ public final class GuiCapture {
             final int right = boss ? Math.max(text.right(), center + 91) : text.right();
             final int bottom = boss ? text.top() + 15 : text.bottom();
             if (x >= left && x < right && y >= text.top() && y < bottom) {
-                final String label = plain(line.text());
-                details.put("text", label);
+                final boolean chat = line.kind().equals("chat");
+                final String content = chat ? message(line.text()) : plain(line.text());
+                if (content == null) {
+                    continue;
+                }
+                final String label = chat ? plain(line.text()) : content;
+                details.put("text", content);
                 return new Target(line.kind(), label, left, text.top(), right - left, bottom - text.top(), details, null, "");
             }
         }
 
+        return null;
+
+    }
+
+    private static @Nullable String message(final @NotNull FormattedCharSequence text) {
+
+        final ChatLinesAccessor chat = (ChatLinesAccessor) Minecraft.getInstance().gui.hud.getChat();
+        for (final GuiMessage.Line line : chat.pinpointLines()) {
+            if (line.content() == text) {
+                return line.parent().content().getString(4096);
+            }
+        }
         return null;
 
     }
