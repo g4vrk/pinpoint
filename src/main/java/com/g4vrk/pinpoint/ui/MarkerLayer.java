@@ -24,6 +24,7 @@ final class MarkerLayer {
     private int startY;
     private long revision;
     private boolean dragging;
+    private long circled;
 
     MarkerLayer(final @NotNull Workshop view) {
 
@@ -51,8 +52,8 @@ final class MarkerLayer {
         } else if (dragging && view.tool.equals("lasso")) {
             lasso.draw(c);
         } else if (dragging && dragged(c.mx(), c.my())) {
-            shape(c, view.tool, startX, startY, c.mx(), c.my(), Canvas.HOT);
-        } else if (view.page.isEmpty() && !view.controls.inside(c.mx(), c.my())) {
+            shape(c, view.tool, startX, startY, c.mx(), c.my(), Canvas.MINT);
+        } else if (view.page.isEmpty() && !c.covered()) {
             hover(c);
         }
 
@@ -66,16 +67,19 @@ final class MarkerLayer {
         }
         final int color = active ? NoteTag.color(view.kind) : note.color();
         final Target target = note.target();
-        if (target.width() > 1 && target.height() > 1) {
-            c.gui().outline(target.x() * view.width / note.width() - 1, target.y() * view.height / note.height() - 1, target.width() * view.width / note.width() + 2, target.height() * view.height / note.height() + 2, color);
+        if (active && circled == note.created() && !changedView()) {
+            lasso.draw(c);
+        } else if (target.width() > 1 && target.height() > 1) {
+            final int left = target.x() * view.width / note.width();
+            final int top = target.y() * view.height / note.height();
+            c.frame(left - 1, top - 1, left + target.width() * view.width / note.width(), top + target.height() * view.height / note.height(), color);
         }
         if (note.tool().equals("box") || note.tool().equals("arrow")) {
             shape(c, note.tool(), p.x(), p.y(), note.endX() * view.width / note.width(), note.endY() * view.height / note.height(), color);
         }
         if (p.distance() >= 0) {
             final String distance = Math.round(p.distance()) + " m";
-            c.round(p.x() + 6, p.y() - 7, c.font().width(distance) + 12, 14, 4, 0xe50b0706);
-            c.label(distance, p.x() + 14, p.y() - 4, Canvas.TEXT);
+            c.caption(distance, p.x() * c.unit() + 19, p.y() * c.unit(), Canvas.captionWidth(distance));
         }
         c.badge(index + 1, p.x(), p.y(), color, active, note.created());
 
@@ -92,7 +96,7 @@ final class MarkerLayer {
     ) {
 
         if (tool.equals("arrow")) {
-            c.line(x, y, ex, ey, color, true);
+            c.arrow(x, y, ex, ey, color);
         } else {
             c.frame(x, y, ex, ey, color);
         }
@@ -102,24 +106,55 @@ final class MarkerLayer {
     private void hover(final @NotNull Canvas c) {
 
         if (!view.tool.equals("lasso")) {
-            c.gui().fill(c.mx() - 5, c.my(), c.mx() + 6, c.my() + 1, Canvas.GOLD);
-            c.gui().fill(c.mx(), c.my() - 5, c.mx() + 1, c.my() + 6, Canvas.GOLD);
+            c.wire(c.mx() - 5, c.my(), c.mx() + 5, c.my(), Canvas.MINT);
+            c.wire(c.mx(), c.my() - 5, c.mx(), c.my() + 5, Canvas.MINT);
             return;
         }
         final Target target = pick(view.original, c.mx(), c.my(), false);
         if (target.volume() != null) {
             outline(c, target.volume());
         } else if (target.width() > 1 && target.height() > 1) {
-            c.frame(target.x() - 1, target.y() - 1, target.x() + target.width(), target.y() + target.height(), Canvas.GOLD);
-        } else {
-            c.gui().outline(c.mx() - 4, c.my() - 4, 9, 9, Canvas.GOLD);
+            c.frame(target.x() - 1, target.y() - 1, target.x() + target.width(), target.y() + target.height(), Canvas.MINT);
         }
-        final int w = Math.min(156, c.font().width(target.label()) + 21);
-        final int x = Math.clamp(c.mx() + 11, 4, view.width - w - 4);
-        final int y = c.my() > view.height - 36 ? c.my() - 24 : c.my() + 13;
-        c.round(x, y, w, 17, 5, 0xef0b0706);
-        c.round(x + 6, y + 6, 5, 5, 2, Canvas.HOT);
-        c.clipped(target.label(), x + 15, y + 5, w - 19, Canvas.TEXT);
+        final float width = Math.min(320, Canvas.captionWidth(target.label()));
+        final float x = Math.clamp(c.mx() * c.unit() + 22, 6, Math.max(6, c.painter().width() - width - 6));
+        final float y = c.my() * c.unit();
+        c.caption(target.label(), x, y > c.painter().height() - 60 ? y - 32 : y + 32, width);
+
+    }
+
+    /**
+     * Where the edited target is, in kit units. Null when it cannot be seen now.
+     */
+    @Nullable Area selection(final @NotNull Canvas c) {
+
+        if (!view.page.equals("edit")) {
+            return null;
+        }
+        final Note note = view.session.draft();
+        final Point p = note.location(view.original, view.width, view.height);
+        if (p == null) {
+            return null;
+        }
+        if (circled == note.created() && !changedView()) {
+            return lasso.area(c.unit());
+        }
+        final Target target = note.target();
+        final float x = p.x() * c.unit();
+        final float y = p.y() * c.unit();
+        if (p.distance() >= 0 || target.width() <= 1 || target.height() <= 1) {
+            return new Area(x - 40, y - 40, x + 40, y + 40);
+        }
+        final float scaleX = c.unit() * view.width / note.width();
+        final float scaleY = c.unit() * view.height / note.height();
+        return new Area(target.x() * scaleX, target.y() * scaleY, (target.x() + target.width()) * scaleX, (target.y() + target.height()) * scaleY);
+
+    }
+
+    /**
+     * A rectangle in kit units.
+     */
+    record Area(float left, float top, float right, float bottom) {
 
     }
 
@@ -136,7 +171,7 @@ final class MarkerLayer {
             for (int bit = 1; bit <= 4; bit *= 2) {
                 final Point b = corners[i ^ bit];
                 if (b != null) {
-                    c.line(a.x(), a.y(), b.x(), b.y(), 0xcaff7b1a, false);
+                    c.wire(a.x(), a.y(), b.x(), b.y(), Canvas.MINT);
                 }
             }
         }
@@ -180,6 +215,7 @@ final class MarkerLayer {
         lasso.start(x, y);
         revision = WorldView.revision();
         dragging = true;
+        circled = 0;
 
     }
 
@@ -238,6 +274,9 @@ final class MarkerLayer {
         final int px = freehand && drag ? target.x() : startX;
         final int py = freehand && drag ? target.y() : startY;
         final Note note = new Note(target, tool, px, py, freehand ? px : x, freehand ? py : y, view.width, view.height, "", "", System.nanoTime(), WorldView.revision());
+        if (freehand && drag) {
+            circled = note.created();
+        }
         view.edit(note, view.notes.size());
 
     }

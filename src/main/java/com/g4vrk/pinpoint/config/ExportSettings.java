@@ -18,6 +18,8 @@ public final class ExportSettings {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pinpoint.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+    public boolean light;
+    public int size = 100;
     public boolean saveClean;
     public int chatLines;
     public int logLines;
@@ -34,6 +36,7 @@ public final class ExportSettings {
             if (Files.isRegularFile(FILE)) {
                 final ExportSettings value = GSON.fromJson(Files.readString(FILE), ExportSettings.class);
                 if (value != null && value.webhook != null) {
+                    value.size = Math.clamp(value.size, 75, 150);
                     value.chatLines = Math.clamp(value.chatLines, 0, 100);
                     value.logLines = Math.clamp(value.logLines, 0, 100);
                     value.upload &= value.validEndpoint();

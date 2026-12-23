@@ -28,11 +28,11 @@ final class NoteTag {
     static int color(final @NotNull String tag) {
 
         return switch (tag) {
-            case "bug" -> Canvas.HOT;
+            case "bug" -> 0xffff5c20;
             case "edit" -> 0xffffad36;
             case "question" -> 0xff7bcaff;
-            case "idea" -> 0xff85e4b5;
-            default -> Canvas.GOLD;
+            case "idea" -> 0xffc3a2ff;
+            default -> Canvas.MINT;
         };
 
     }

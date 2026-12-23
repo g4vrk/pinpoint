@@ -58,11 +58,48 @@ final class Lasso {
 
     }
 
+    /**
+     * A smooth stroke through the recorded points, which only have GUI pixel precision.
+     */
     void draw(final @NotNull Canvas canvas) {
 
-        for (int i = 1; i < size; i++) {
-            canvas.line(xs[i - 1], ys[i - 1], xs[i], ys[i], Canvas.GOLD, false);
+        for (int pass = 0; pass < 2; pass++) {
+            float fromX = smooth(xs, 0) * canvas.unit();
+            float fromY = smooth(ys, 0) * canvas.unit();
+            for (int i = 1; i < size; i++) {
+                final float midX = (smooth(xs, i - 1) + smooth(xs, i)) / 2 * canvas.unit();
+                final float midY = (smooth(ys, i - 1) + smooth(ys, i)) / 2 * canvas.unit();
+                final float controlX = smooth(xs, i - 1) * canvas.unit();
+                final float controlY = smooth(ys, i - 1) * canvas.unit();
+                final int steps = Math.clamp((int) (Math.hypot(midX - fromX, midY - fromY) / 8), 1, 8);
+                final float startX = fromX;
+                final float startY = fromY;
+                for (int step = 1; step <= steps; step++) {
+                    final float t = (float) step / steps;
+                    final float rest = 1 - t;
+                    final float toX = rest * rest * startX + 2 * rest * t * controlX + t * t * midX;
+                    final float toY = rest * rest * startY + 2 * rest * t * controlY + t * t * midY;
+                    canvas.trace(pass, fromX, fromY, toX, toY, Canvas.WHITE);
+                    fromX = toX;
+                    fromY = toY;
+                }
+            }
         }
+
+    }
+
+    private float smooth(final int @NotNull [] values, final int index) {
+
+        final int last = size - 1;
+        return (values[Math.max(0, index - 2)] + values[Math.min(last, index + 2)]
+                + 4 * (values[Math.max(0, index - 1)] + values[Math.min(last, index + 1)])
+                + 6 * values[index]) / 16f;
+
+    }
+
+    @NotNull MarkerLayer.Area area(final float unit) {
+
+        return new MarkerLayer.Area(left * unit, top * unit, right * unit, bottom * unit);
 
     }
 

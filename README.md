@@ -17,7 +17,7 @@ Use **Minecraft Java 26.3**, **Java 25** and [Fabric Loader](https://fabricmc.ne
 
 Hold Tab and press K to keep the player list on screen while you select a line. In open chat, select a message to attach its text, including wrapped lines. Explicitly selected messages are part of the note even when chat history export is off. Text, item and block displays and named invisible armor stands can also be selected. Their displayed text or item and block names are included in the report.
 
-Drag the toolbar or the note card's header to move it. Pinpoint remembers both positions across restarts and GUI scale changes. Tab still switches the toolbar between the top and bottom. In Notes, use the up and down arrows to reorder entries and renumber their markers.
+Drag the toolbar or the note card's header to move it. Pinpoint remembers both positions across restarts and GUI scale changes. Tab still switches the toolbar between the top and bottom. In Notes, drag an entry by its handle to reorder the list and renumber the markers. Settings has a switch for the light theme.
 
 **Esc** cancels a drag or draft first. **Ctrl+Z** removes the last added note from the canvas or list. To start over, use the toolbar trash icon, **Notes → Clear all** or **Delete**. The clear key also works in gameplay. Rebind it under **Controls → Pinpoint**. Note shortcuts leave text fields alone.
 

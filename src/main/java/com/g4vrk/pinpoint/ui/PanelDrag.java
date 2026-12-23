@@ -13,13 +13,16 @@ final class PanelDrag {
     private @Nullable Runnable click;
     private boolean toolbar;
     private boolean moved;
-    private int startX;
-    private int startY;
-    private int offsetX;
-    private int offsetY;
-    private int x;
-    private int y;
-    private int width;
+    private float startX;
+    private float startY;
+    private float offsetX;
+    private float offsetY;
+    private float x;
+    private float y;
+    private float width;
+    private float height;
+    private float screenWidth;
+    private float screenHeight;
 
     PanelDrag(final @NotNull Workshop view) {
 
@@ -27,40 +30,47 @@ final class PanelDrag {
 
     }
 
+    void resize(final float width, final float height) {
+
+        screenWidth = width;
+        screenHeight = height;
+
+    }
+
     void start(
             final boolean bar,
             final @NotNull Runnable action,
-            final int mx,
-            final int my,
-            final int left,
-            final int top,
-            final int w
+            final float left,
+            final float top,
+            final float w,
+            final float h
     ) {
 
         toolbar = bar;
         click = action;
         moved = false;
-        startX = mx;
-        startY = my;
-        offsetX = mx - left;
-        offsetY = my - top;
+        startX = view.pointer.unitX();
+        startY = view.pointer.unitY();
+        offsetX = startX - left;
+        offsetY = startY - top;
         width = w;
+        height = h;
 
     }
 
-    boolean drag(final int mx, final int my) {
+    boolean drag(final float mx, final float my) {
 
         if (click == null) {
             return false;
         }
         moved |= Math.abs(mx - startX) + Math.abs(my - startY) > 3;
-        x = Math.clamp(mx - offsetX, 0, Math.max(0, view.width - width));
-        y = Math.clamp(my - offsetY, 0, Math.max(0, view.height - height()));
+        x = Math.clamp(mx - offsetX, 0, Math.max(0, screenWidth - width));
+        y = Math.clamp(my - offsetY, 0, Math.max(0, screenHeight - height));
         return true;
 
     }
 
-    boolean release(final int mx, final int my) {
+    boolean release(final float mx, final float my) {
 
         final Runnable action = click;
         if (action == null) {
@@ -72,8 +82,8 @@ final class PanelDrag {
             action.run();
             return true;
         }
-        final double horizontal = (double) x / Math.max(1, view.width - width);
-        final double vertical = (double) y / Math.max(1, view.height - height());
+        final double horizontal = (double) x / Math.max(1, screenWidth - width);
+        final double vertical = (double) y / Math.max(1, screenHeight - height);
         if (toolbar) {
             view.config.toolbarX = horizontal;
             view.config.toolbarY = vertical;
@@ -83,12 +93,6 @@ final class PanelDrag {
         }
         persist();
         return true;
-
-    }
-
-    private int height() {
-
-        return toolbar ? 30 : 180;
 
     }
 
@@ -103,8 +107,8 @@ final class PanelDrag {
     void switchSide() {
 
         cancel();
-        final int range = Math.max(1, view.height - 30);
-        final double margin = Math.min(0.5, 7.0 / range);
+        final float range = Math.max(1, screenHeight - EditorControls.BAR);
+        final double margin = Math.min(0.5, 16.0 / range);
         view.config.toolbarY = view.config.toolbarY > 0.5 ? margin : 1 - margin;
         persist();
 
@@ -119,28 +123,28 @@ final class PanelDrag {
 
     }
 
-    int left(final boolean bar, final int w, final int fallback) {
+    float left(final boolean bar, final float w, final float fallback) {
 
         if (click != null && moved && toolbar == bar) {
             return x;
         }
-        return position(bar ? view.config.toolbarX : view.config.cardX, view.width - w, fallback);
+        return position(bar ? view.config.toolbarX : view.config.cardX, screenWidth - w, fallback);
 
     }
 
-    int top(final boolean bar, final int fallback) {
+    float top(final boolean bar, final float h, final float fallback) {
 
         if (click != null && moved && toolbar == bar) {
             return y;
         }
-        return position(bar ? view.config.toolbarY : view.config.cardY, view.height - (bar ? 30 : 180), fallback);
+        return position(bar ? view.config.toolbarY : view.config.cardY, screenHeight - h, fallback);
 
     }
 
-    private static int position(final double fraction, final int available, final int fallback) {
+    private static float position(final double fraction, final float available, final float fallback) {
 
-        final int limit = Math.max(0, available);
-        return fraction >= 0 && fraction <= 1 ? (int) Math.round(limit * fraction) : Math.clamp(fallback, 0, limit);
+        final float limit = Math.max(0, available);
+        return fraction >= 0 && fraction <= 1 ? (float) (limit * fraction) : Math.clamp(fallback, 0, limit);
 
     }
 

@@ -6,6 +6,8 @@ import com.g4vrk.pinpoint.target.TargetPicker;
 import com.g4vrk.pinpoint.target.mixin.ChatInputAccessor;
 import com.g4vrk.pinpoint.ui.PinpointCapture;
 import com.g4vrk.pinpoint.ui.Workshop;
+import com.g4vrk.pinpoint.ui.kit.TextFocus;
+import com.g4vrk.pinpoint.ui.kit.Typeface;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -16,8 +18,6 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -32,6 +32,7 @@ import org.jetbrains.annotations.Nullable;
 public final class Pinpoint implements ClientModInitializer {
 
     private final ExportSettings preferences = ExportSettings.load();
+    private final TextFocus input = new TextFocus();
     private @Nullable Workshop layer;
     private KeyMapping binding;
 
@@ -41,6 +42,7 @@ public final class Pinpoint implements ClientModInitializer {
         final KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pinpoint", "tools"));
         binding = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pinpoint.annotate", InputConstants.KEY_K, category));
         final KeyMapping clear = KeyMappingHelper.registerKeyMapping(new KeyMapping(Workshop.CLEAR_KEY, InputConstants.KEY_DELETE, category));
+        Thread.ofPlatform().daemon().name("pinpoint fonts").start(Typeface::warm);
         TargetPicker.init();
         SessionInfo.init();
         PinpointCapture.bindEditor(this::openEditor);
@@ -56,6 +58,8 @@ public final class Pinpoint implements ClientModInitializer {
                     openEditor(client);
                 }
             }
+            final Workshop editor = layer != null ? layer : client.gui.screen() instanceof Workshop own ? own : null;
+            input.update(client, editor != null && editor.writing());
         });
         ScreenEvents.AFTER_INIT.register(this::attach);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -127,7 +131,7 @@ public final class Pinpoint implements ClientModInitializer {
         if (owner instanceof ChatScreen) {
             return ((ChatInputAccessor) owner).pinpointInput().getValue().isEmpty();
         }
-        return !(owner.getFocused() instanceof EditBox || owner.getFocused() instanceof MultiLineEditBox);
+        return !TextFocus.active(Minecraft.getInstance());
 
     }
 
