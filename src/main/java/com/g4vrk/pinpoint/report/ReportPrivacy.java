@@ -20,7 +20,7 @@ final class ReportPrivacy {
     private static final Pattern IDENTIFIER = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern ADDRESS = Pattern.compile("(?i)(?<![\\w.])(?:(?:\\d{1,3}\\.){3}\\d{1,3}|\\[[\\da-f:.%]+]|(?:[\\da-f]{1,4}:){7}[\\da-f]{1,4}|(?:[\\da-f]{1,4}:){0,6}[\\da-f]{0,4}::(?:[\\da-f]{1,4}:){0,6}[\\da-f]{0,4})(?::\\d{1,5})?(?!\\w)");
     private static final Pattern PRIVATE_URL = Pattern.compile("(?i)https?://\\S+");
-    private static final Pattern USER_PATH = Pattern.compile("(?i)(?:[a-z]:[\\\\/]+Users|/home|/Users)[\\\\/]+[^\\\\/\\s\"<>]+");
+    private static final Pattern USER_PATH = Pattern.compile("(?i)(?:[a-z]:[\\\\/]+Users|/home|/Users)[\\\\/]+(?:[^\\\\/\\s\"<>]+(?: +[^\\\\/\\s\"<>]+)*(?=[\\\\/\"])|[^\\\\/\\s\"<>]+)");
 
     private ReportPrivacy() {
 
