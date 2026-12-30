@@ -8,7 +8,10 @@ import com.mojang.blaze3d.Blaze3D;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.sdl.SDLClipboard;
+import org.lwjgl.system.MemoryUtil;
 
+import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.Objects;
 
@@ -121,8 +124,23 @@ final class EditorExport {
 
     void copy() {
 
-        client.keyboardHandler.setClipboard(result().markdown());
+        copyLarge(result().markdown());
         view.notifyUser("copied");
+
+    }
+
+    /**
+     * The game helper encodes the text on the LWJGL stack, which is 64 KiB: a long report crashed the client.
+     * The buffer for a report is therefore allocated on the native heap.
+     */
+    private static void copyLarge(final @NotNull String text) {
+
+        final ByteBuffer buffer = MemoryUtil.memUTF8(text);
+        try {
+            SDLClipboard.SDL_SetClipboardText(buffer);
+        } finally {
+            MemoryUtil.memFree(buffer);
+        }
 
     }
 
