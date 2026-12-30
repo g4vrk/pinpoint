@@ -123,6 +123,18 @@ public final class Workshop extends Screen {
 
     }
 
+    /**
+     * Saves pending notes before a disconnect. Unlike {@link #saveDraft}, an empty session leaves the stored draft
+     * untouched: the notes may simply not be loaded back yet after an earlier disconnect.
+     */
+    public static void keepDraft(final @NotNull Minecraft client, final @Nullable ExportSettings config) {
+
+        if (!SESSION.isEmpty()) {
+            saveDraft(client, config);
+        }
+
+    }
+
     static @NotNull List<Entry> entries() {
 
         final List<Entry> entries = new ArrayList<>(SESSION.size());

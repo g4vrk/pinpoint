@@ -64,7 +64,7 @@ public final class Pinpoint implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register(this::attach);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 
-            Workshop.saveDraft(client, preferences);
+            Workshop.keepDraft(client, preferences);
             Workshop.reset();
 
         });
